@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0" data-page-node-id="YXlbOTFHU2Nr6SGRQHt7cy">
     <script>
         (function () {
-        var APP_VERSION = '20261130.1';
+        var APP_VERSION = '20261130.2';
             window.APP_VERSION_STR = APP_VERSION;   // 主脚本里做线上版本自检要用
             try {
                 var params = new URLSearchParams(location.search);
@@ -3123,6 +3123,96 @@
         }
         .done-chip:active { transform: scale(0.97); }
         /* ===== 五模块平铺 + 清爽化 END ===== */
+
+        /* ===== v21 布局重整：模块瀑布流 + 卡片压紧（2026-11-30）START =====
+           天姝：「调整布局，目前太丑」
+           改前实测（1536 主路径，探针 _probe_v20_geom.py）：
+             · 容器 1300×1228，两列按**行**排 → 行高取该行较高的那块
+               「校内作业」3 项 h=298，同行「基本功巩固」7 项 h=626
+               → 左列下方空出 328px；「生活作息」落单→ 右半 643px 全空
+             · 任务卡 625×76 —— 这么宽的白板只写几个字，就是“丑”的主因
+           改法：① 模块区改 CSS 多列（瀑布流）→ 一列填满再填下一列，行内高度差不再留白
+                 ② 任务卡 76 → ~48px（圆圈 38→30、padding 14→6、星星 13→11）
+           整块是**追加覆盖层**：删掉本块即回到 v20 的 grid 两列，旧规则一个字没动。 */
+
+        @media (min-width: 768px) {
+            /* 覆盖 v20 的 grid 两列：容器退回普通块，流水交给 .module-flow */
+            #categoriesContainer { display: block; }
+            #categoriesContainer > .day-course-note { margin-bottom: 12px; }
+
+            .module-flow {
+                column-count: 2;
+                column-gap: 14px;
+            }
+            /* ☠️ break-inside:avoid 是必须的：不加的话一块模块卡会被从中间劈开，
+               上半截在一列底、下半截在另一列顶（7 岁会以为那是两个模块）。
+               三个写法一起写：Chrome / 希沃内核 / 苹果 WebKit 各认一个。 */
+            .module-flow > * {
+                break-inside: avoid;
+                -webkit-column-break-inside: avoid;
+                page-break-inside: avoid;
+                margin: 0 0 14px;
+            }
+        }
+
+        /* ☠️ 为什么**不**走三列（2026-11-30 实测过，别再试）：
+           三列时砖块是 202/406/100/151/44/202（高度差 9 倍），CSS column 平衡不了 →
+           实测列1 只放下「校内作业」202，下方空 318px，和改之前那个 328px 的洞一样大。
+           正确做法是把砖块变矮：模块内任务卡自己排两列⇒ 砖块 141~243，两列流 398/407。 */
+
+        /* ② 模块内任务卡：自适应列数。
+           ☠️ 内层网格**不许写死列数**（错误 43）：643 宽时自动 2 列、
+              手机 335 宽时自动 1 列，不需要再加一条 media query。
+           ☠️ 用 auto-fill 不用 auto-fit：后者会把「运动时间」这种单项模块的卡片
+              拉成 627 宽 → 同一页出现两种卡宽（一页不许两种密度）。 */
+        .module-flow .task-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+            gap: 5px 8px;
+            align-items: start;
+        }
+        .module-flow .task-list > .task-card { margin: 0; }
+
+        @media (max-width: 767px) {
+            /* 手机 / 窄屏：单列上下排，不做多列（一行只能放一张卡时分列只会变窄） */
+            .module-flow { display: flex; flex-direction: column; gap: 10px; }
+            .module-flow > * { margin: 0; }
+        }
+
+        /* ② 卡片压紧：76px → ~48px。
+           不是为了塞东西，而是因为 625×76 的卡片里只有一行字 + 一行星，
+           下面那 20px 空白只会让整页看着松垮。圆圈 30px 仍然好点（成人触控下限 44px 是“区域”不是“圆圈”，
+           整张卡都可点）。 */
+        .task-card {
+            padding: 6px 12px;
+            margin: 5px 0;
+            gap: 10px;
+            border-radius: 12px;
+        }
+        .task-card .check-circle {
+            width: 30px;
+            height: 30px;
+            border-width: 2.5px;
+            font-size: 15px;
+        }
+        .task-card .task-icon { font-size: 18px; }
+        /* 星星挪到名字同一行、靠右：卡片从“两行内容”变“一行”，高度 49 → ~46。
+           靠 task-name 的 flex:1 把星星顶到右边 —— 不用 text-align，
+           这样名字很长时星星也不会被挤掉（上面已经有 min-width:0 兜底）。 */
+        .task-card .task-info {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .task-card .task-info > .task-name { flex: 1 1 auto; min-width: 0; }
+        .task-card .task-info > .task-stars-row { flex: 0 0 auto; }
+        .task-card .task-name { font-size: 15px; line-height: 1.3; }
+        .task-card .task-stars-row { margin-top: 2px; line-height: 1; }
+        .task-card .star-mini { font-size: 11px; }
+
+        /* 模块标题也压一档（原 8+7=15px 上下留白） */
+        .module-flow .subject-card > .subject-header { padding: 6px 6px 5px; }
+        /* ===== v21 布局重整 END ===== */
 </style>
     <!-- 云端同步改用 LeanCloud（纯 REST，无需 SDK；配置见下方 LC 对象） -->
 </head>
@@ -8961,6 +9051,10 @@
             }
 
             // 五个模块 + 生活作息（顺序见 MODULE_ORDER）
+            // ☠️ v21（2026-11-30）：模块卡先收集到 moduleHTML，最后统一包进 .module-flow。
+            //   为什么要包一层：瀑布流靠 CSS column-count，而「有课提示 / 今日已完成」是**通栏**的，
+            //   它们要是也在 columns 容器里，就会被挤进某一列变成半宽。module-flow 只装模块。
+            let moduleHTML = '';
             for (const mk of MODULE_ORDER) {
                 const total = totalByModule[mk] || 0;
                 if (!total) continue;   // 今天没有这一块 → 不占位置（清爽的第一条：不显示空壳）
@@ -8970,7 +9064,7 @@
                 // 这一块今天全做完了：收成一行，不再占一整张卡
                 //   —— 既清爽，又是比"0/5"更明确的完成反馈
                 if (!pending.length) {
-                    html += `<div class="module-done" id="module-done-${mk}">
+                    moduleHTML += `<div class="module-done" id="module-done-${mk}">
                         <span class="md-check">\u2705</span>
                         <span class="md-label">${MODULE_CONFIG[mk].label}</span>
                         <span class="md-count">${total}/${total} 全做完啦</span>
@@ -8981,7 +9075,7 @@
                 const canFold = CORE_MODULES.indexOf(mk) < 0;
                 const open = canFold ? moduleIsOpen(mk) : true;
                 const inCore = CORE_MODULES.indexOf(mk) >= 0 ? ' in-core' : '';
-                html += `<div class="subject-card sc-${mk}${inCore}${open ? '' : ' collapsed'}" id="module-${mk}">
+                moduleHTML += `<div class="subject-card sc-${mk}${inCore}${open ? '' : ' collapsed'}" id="module-${mk}">
                     <div class="subject-header">
                         <span class="subject-label">${MODULE_CONFIG[mk].label}</span>
                         <span class="subject-right">
@@ -8990,9 +9084,11 @@
                         </span>
                     </div>
                     <div class="task-list">`;
-                for (const task of pending) html += cardHTML(task);
-                html += `</div></div>`;
+                for (const task of pending) moduleHTML += cardHTML(task);
+                moduleHTML += `</div></div>`;
             }
+            // ☠️ v21：没模块的日子（例如周末全没作业）不输出空壳，否则瀑布流会多一个 0px 骨架
+            if (moduleHTML) html += `<div class="module-flow">${moduleHTML}</div>`;
 
             // 今日已完成：从一整张大卡改成紧凑 chip 流
             //   原来每个已完成项占一行 60px，做完 10 项就是 600px 的"历史"，把要做的挤下去。
