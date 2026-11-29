@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0" data-page-node-id="YXlbOTFHU2Nr6SGRQHt7cy">
     <script>
         (function () {
-        var APP_VERSION = '20261029.6';
+        var APP_VERSION = '20261130.1';
             window.APP_VERSION_STR = APP_VERSION;   // 主脚本里做线上版本自检要用
             try {
                 var params = new URLSearchParams(location.search);
@@ -3020,6 +3020,109 @@
             font-size: 13px;
         }
         /* ===== 宠物卡四键一排 END ===== */
+
+        /* ===== 五模块配色（2026-11-27 v19）START =====
+           六个模块各借一套既有配色（色值照抄 .sc-chinese 那一组，不新造色）。
+           沿用 .subject-card 的版式，只用 --sc/--sc-soft/--sc-edge 三个变量换色。
+           ⚠️ 旧的 .sc-chinese 等规则**故意留着**：它们不再被渲染使用，
+              但可能有测试/旧 DOM 当钩子，删之前要搜"谁在用"。 */
+        .sc-homework { --sc: #7466C9; --sc-soft: #F3F1FD; --sc-edge: #E1DCF8; }
+        .sc-basics   { --sc: #D95D7C; --sc-soft: #FFF2F5; --sc-edge: #F9DCE4; }
+        .sc-reading  { --sc: #3E93C4; --sc-soft: #EEF7FC; --sc-edge: #D5EAF6; }
+        .sc-stretch  { --sc: #3D9C82; --sc-soft: #EDF8F3; --sc-edge: #D3EDE3; }
+        .sc-sport    { --sc: #E09420; --sc-soft: #FFF8E9; --sc-edge: #F8E6BD; }
+        .sc-routine  { --sc: #8A98A3; --sc-soft: #F4F7F9; --sc-edge: #E3EBF0; }
+        /* 达标线内的模块给一档更实的边框，让"今天核心"和"加分项"一眼分得开 */
+        .subject-card.in-core { border-color: var(--sc-edge); }
+        /* 模块折叠：达标线外的模块（拔高/运动/生活）默认收起，点右侧胶囊展开。
+           ☠️ 收起的是**任务列表**，不是整个模块卡 —— 标题和 x/y 必须一直看得见，
+              否则"拔高时刻 0/3"这种"我知道有这么块地方"的信息就没了（v17 收藏区的同理）。*/
+        .subject-card .subject-right { display: flex; align-items: center; gap: 6px; }
+        .subject-card .mod-fold {
+            font-size: 11px; font-weight: 700; color: var(--sc);
+            background: var(--sc-soft); border: 0.5px solid var(--sc-edge);
+            border-radius: 9px; padding: 1px 8px; cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .subject-card.collapsed .task-list { display: none; }
+        .subject-card.collapsed { background: var(--sc-soft); }
+        /* ===== 五模块配色 END ===== */
+
+        /* ===== 五模块平铺 + 清爽化（2026-11-27 v20）START =====
+           天姝：「布局重新修改，没有早上、放学后、晚上这几个概念了」
+                 「页面我希望清爽一些，不要太复杂」
+           结构：category（时段）→ module（模块）两层 ⇒ **只剩 module 一层**。
+              · 宽屏模块卡两列并排（原来时段竖排、段内再分组，同一模块会重复出现两次）
+              · 手机单列
+           整块是**追加覆盖层**：删掉本块即回到 v19 的两层结构，旧规则一个字没动。 */
+
+        /* 模块卡直接落在容器里 —— 覆盖 v7 那条 @media(≥768){display:block} */
+        @media (min-width: 768px) {
+            #categoriesContainer {
+                display: grid;
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 14px;
+                align-items: start;
+            }
+            /* 横跨整行的三条：有课提示 / 全做完的模块 / 今日已完成 */
+            #categoriesContainer > .done-strip,
+            #categoriesContainer > .day-course-note,
+            #categoriesContainer > .module-done { grid-column: 1 / -1; }
+            /* ☠️ 收起的模块卡也横跨整行：它只有一行高（~46px），留在半格里会在旁边
+               空出一大块 —— 实拍 1536 时左列「拔高」下方整片留白，看着像少了一张卡。
+               通栏之后它反而变成一条干净的"入口横条"，这也是要的清爽感。 */
+            #categoriesContainer > .subject-card.collapsed { grid-column: 1 / -1; }
+        }
+        @media (max-width: 767px) {
+            #categoriesContainer { display: flex; flex-direction: column; gap: 10px; }
+        }
+
+        /* 模块卡外面少了一层 .category 包裹 → 内边距自己补一档，别让边贴边 */
+        #categoriesContainer > .subject-card { padding: 2px 8px 8px; }
+
+        /* 今天有课：原来在「放学后」标题里，现在单独一条细提示 */
+        .day-course-note {
+            display: inline-flex; align-items: center; gap: 6px;
+            align-self: center;
+            width: fit-content;
+            padding: 5px 14px;
+            background: #FFF3E8; border: 1px solid #F7DFC8;
+            border-radius: 999px;
+            font-size: 12.5px; font-weight: 700; color: #B9662F;
+        }
+
+        /* 某模块今天全做完：收成一行，不再占一整张卡 */
+        .module-done {
+            display: flex; align-items: center; gap: 8px;
+            padding: 9px 14px;
+            background: #F3FAF5; border: 1.5px solid #D9EDDF;
+            border-radius: 14px;
+            font-size: 13px;
+        }
+        .module-done .md-check { font-size: 14px; }
+        .module-done .md-label { font-weight: 800; color: #3E7D5A; }
+        .module-done .md-count { margin-left: auto; font-size: 12px; font-weight: 700; color: #6E9C82; }
+
+        /* 今日已完成：紧凑 chip 流（一行 3~4 个，点击可撤消） */
+        .done-strip {
+            padding: 10px 14px 12px;
+            background: rgba(255,255,255,0.62);
+            border-radius: 16px;
+        }
+        .done-strip-head { font-size: 13px; font-weight: 800; color: #6B7A85; margin-bottom: 8px; }
+        .done-strip-head .done-hint { font-size: 11px; font-weight: 500; color: #9AA7B0; }
+        .done-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+        .done-chip {
+            display: inline-flex; align-items: center; gap: 4px;
+            padding: 5px 11px;
+            background: #EFF6F1; border: 1px solid #DCEBE1;
+            border-radius: 999px;
+            font-size: 12.5px; font-weight: 700; color: #4E7D63;
+            cursor: pointer;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .done-chip:active { transform: scale(0.97); }
+        /* ===== 五模块平铺 + 清爽化 END ===== */
 </style>
     <!-- 云端同步改用 LeanCloud（纯 REST，无需 SDK；配置见下方 LC 对象） -->
 </head>
@@ -3535,53 +3638,39 @@
 
         // ========== 默认数据 ==========
         let DEFAULT_TASKS = [
-            // ===== 早上 6:50-7:45（这一段平铺，不按学科分组）=====
-            { id:'m_listen',  name:'英语熏听 30 分钟',      icon:'\uD83C\uDFA7', category:'morning', subject:'english', stars:1, nutri:'wisdom' },
-            { id:'m_break',   name:'早餐 15 分钟内吃完',     icon:'\u23F1\uFE0F', category:'morning', subject:'life',    stars:3, nutri:'calcium', timer:900 },
-            { id:'m_milk',    name:'牛奶喝完 1 盒',          icon:'\uD83E\uDD5B', category:'morning', subject:'life',    stars:2, nutri:'calcium', plate:true },
-            { id:'m_egg',     name:'炒蛋吃完 1 个',          icon:'\uD83C\uDF73', category:'morning', subject:'life',    stars:1, nutri:'calcium', plate:true },
-            { id:'m_enread',  name:'英语晨读 10 分钟',        icon:'\uD83D\uDD24', category:'morning', subject:'english', stars:2, nutri:'wisdom' },
-
-            // ===== 放学后（工作日 16:00-21:00）/ 周末学习：按学科分组 =====
-            // —— 语文 ——
-            // 2026-10-27 v7：课外阅读按时长拆两条 —— 工作日 15 分钟，周六日 30 分钟（金币不变）
-            { id:'e_read',      name:'课外阅读 15 分钟',          icon:'\uD83D\uDCDA', category:'after', subject:'chinese', stars:2, nutri:'wisdom', days:[1,2,3,4,5] },
-            { id:'e_read_wk',   name:'课外阅读 30 分钟',          icon:'\uD83D\uDCDA', category:'after', subject:'chinese', stars:2, nutri:'wisdom', days:[6,0] },
-            { id:'e_words',     name:'认识生字 6 个',             icon:'\u270F\uFE0F', category:'after', subject:'chinese', stars:1, nutri:'wisdom', days:[1,2,3,4], startMin:1140 },
-            { id:'e_cn_review', name:'语文当日课文复习',           icon:'\uD83D\uDCC4', category:'after', subject:'chinese', stars:2, nutri:'wisdom', days:[1,2,3,4], startMin:1140 },
-            { id:'e_cn_dict',   name:'语文当日字词默写',           icon:'\u270D\uFE0F', category:'after', subject:'chinese', stars:3, nutri:'wisdom', days:[1,2,3,4], startMin:1140 },
-            { id:'a_dictation', name:'词语听写 10 个',            icon:'\u270D\uFE0F', category:'after', subject:'chinese', stars:2, nutri:'wisdom', days:[6,0], modal:'dictation' },
-            { id:'w_weiyang6',  name:'未泱中文阅读 2 个',          icon:'\uD83D\uDCDA', category:'after', subject:'chinese', stars:2, nutri:'wisdom', days:[6] },
-            { id:'w_weiyang0',  name:'未泱中文阅读 3 个',          icon:'\uD83D\uDCDA', category:'after', subject:'chinese', stars:3, nutri:'wisdom', days:[0] },
-            // 2026-10-27 v7 新增：周六专项（校内单元复习 + 生字挂图）
-            { id:'w_cn_unit',   name:'本周语文校内单元复习',        icon:'\uD83D\uDCD6', category:'after', subject:'chinese', stars:3, nutri:'wisdom', days:[6] },
-            { id:'w_cn_chart',  name:'本周新生字挂图复习',          icon:'\uD83D\uDDBC\uFE0F', category:'after', subject:'chinese', stars:3, nutri:'wisdom', days:[6] },
-            // —— 英语 ——
-            { id:'a_dog',       name:'百词斩（单词小狗）',         icon:'\uD83D\uDC36', category:'after', subject:'english', stars:1, nutri:'wisdom' },
-            { id:'a_weiyang',   name:'未泱英文 3 个',             icon:'\uD83D\uDCDA', category:'after', subject:'english', stars:2, nutri:'wisdom', days:[1,2,3,4] },
-            { id:'a_en_dict',  name:'英语班单词默写复习 3 个',   icon:'\uD83D\uDCD4', category:'after', subject:'english', stars:2, nutri:'wisdom', days:[1,2,3,4] },
-            { id:'a_abc',       name:'ABC Reading 3 个',         icon:'\uD83D\uDD24', category:'after', subject:'english', stars:2, nutri:'wisdom', days:[6,0] },
-            { id:'e_engread',   name:'英语阅读《星火100篇》1 篇',   icon:'\uD83D\uDCD5', category:'after', subject:'english', stars:3, nutri:'wisdom', days:[1,2,6,0], startMin:1140 },
-            { id:'w_eng_hw',    name:'英语培训班作业',             icon:'\uD83D\uDCD5', category:'after', subject:'english', stars:3, nutri:'wisdom', days:[0] },
-            // —— 数学 ——
-            { id:'a_calc',      name:'数学计算题 1 页',            icon:'\uD83E\uDDEE', category:'after', subject:'math',    stars:2, nutri:'wisdom', days:[1,2,3,4] },
-            { id:'e_53',        name:'53 天天练 · 数学同步',       icon:'\uD83D\uDCD8', category:'after', subject:'math',    stars:2, nutri:'wisdom', days:[1,2,3,4], startMin:1140 },
-            { id:'e_math_talk', name:'数学说题（当日例题）',        icon:'\uD83D\uDCAC', category:'after', subject:'math',    stars:2, nutri:'wisdom', days:[1,2,3,4], startMin:1140 },
-            { id:'w_math_hw',   name:'数学思维课作业',             icon:'\u270F\uFE0F', category:'after', subject:'math',    stars:3, nutri:'wisdom', days:[0] },
-            { id:'w_math_unit', name:'本周数学校内单元复习',        icon:'\uD83D\uDCD0', category:'after', subject:'math',    stars:3, nutri:'wisdom', days:[6] },
-            // —— 运动 ——
-            { id:'w_family',    name:'运动 30 分钟',              icon:'\uD83E\uDD38', category:'after', subject:'sport',   stars:3, nutri:'energy', days:[6,0] },
-            // —— 生活 ——
-            { id:'e_pack',      name:'整理书包',                  icon:'\uD83C\uDF92', category:'after', subject:'life',    stars:1, nutri:'peace',  days:[1,2,3,4], startMin:1140 },
-            // 2026-10-28 v10（天姝）：生活板块新增「和妈妈一起做家务」。
-            //   只在周末（days [6,0]）：工作日放学后已经排满（周三周四长期超载），
-            //   家务放周末才不是加压。3 金币 = 和「运动 30 分钟」同档，比整理书包(1)重。
-            //   ⚠️ 同步改 data/tasks.json（外置是权威，漏边就只有内置兜底生效）。
-            { id:'e_chore',     name:'和妈妈一起做家务',           icon:'\uD83E\uDDF9', category:'after', subject:'life',    stars:3, nutri:'peace',  days:[6,0] },
-
-            // ===== 睡前 21:00 =====
-            { id:'n_sleep',     name:'21:00 前上床睡觉',          icon:'\uD83C\uDF19', category:'night', subject:'life', stars:2, nutri:'peace' },
-            { id:'n_eyedrop',   name:'滴眼药水',                  icon:'\uD83D\uDCA7', category:'night', subject:'life', stars:1, nutri:'peace' },
+            // ===== ① 校内作业（老师留的，必须交） =====
+            { id:'e_cn_review', name:'\u8BED\u6587\u6821\u5185\u4F5C\u4E1A', icon:'\uD83D\uDCC4', category:'after', subject:'chinese', module:'homework', stars:2, nutri:'wisdom', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
+            { id:'w_cn_unit', name:'\u672C\u5468\u8BED\u6587\u6821\u5185\u5355\u5143\u590D\u4E60', icon:'\uD83D\uDCD6', category:'after', subject:'chinese', module:'homework', stars:3, nutri:'wisdom', days:[6], weekendOnly:false },
+            { id:'w_math_unit', name:'\u672C\u5468\u6570\u5B66\u6821\u5185\u5355\u5143\u590D\u4E60', icon:'\uD83D\uDCD0', category:'after', subject:'math', module:'homework', stars:3, nutri:'wisdom', days:[6], weekendOnly:false },
+            { id:'e_math_hw', name:'\u6570\u5B66\u6821\u5185\u4F5C\u4E1A', icon:'\uD83D\uDCD0', category:'after', subject:'math', module:'homework', stars:2, nutri:'wisdom', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
+            { id:'e_other_hw', name:'\u5176\u4ED6\u6821\u5185\u4F5C\u4E1A', icon:'\uD83D\uDCCB', category:'after', subject:'mixed', module:'homework', stars:2, nutri:'peace', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
+            // ===== ② 基本功练习（每天练的那几样） =====
+            { id:'m_listen', name:'\u82F1\u8BED\u718F\u542C 30 \u5206\u949F', icon:'\uD83C\uDFA7', category:'morning', subject:'english', module:'basics', stars:1, nutri:'wisdom', weekendOnly:false },
+            { id:'m_enread', name:'\u65E9\u4E0A\u8BFB\u4E24\u53E5\u82F1\u8BED', icon:'\uD83D\uDD24', category:'morning', subject:'english', module:'basics', stars:2, nutri:'wisdom', weekendOnly:false },
+            { id:'e_words', name:'\u8BA4\u4E00\u8BA4\u4ECA\u5929\u7684\u751F\u5B57', icon:'\u270F\uFE0F', category:'after', subject:'chinese', module:'basics', stars:1, nutri:'wisdom', days:[1,2,3,4], startMin:1140, weekendOnly:false },
+            { id:'e_cn_dict', name:'\u5BB6\u957F\u542C\u5199\u5B57\u8BCD', icon:'\u270D\uFE0F', category:'after', subject:'chinese', module:'basics', stars:3, nutri:'wisdom', startMin:1140, weekendOnly:false },
+            { id:'w_cn_chart', name:'\u672C\u5468\u65B0\u751F\u5B57\u6302\u56FE\u590D\u4E60', icon:'\uD83D\uDDBC\uFE0F', category:'after', subject:'chinese', module:'basics', stars:3, nutri:'wisdom', days:[6], weekendOnly:false },
+            { id:'a_dog', name:'\u767E\u8BCD\u65A9\uFF08\u5355\u8BCD\u5C0F\u72D7\uFF09', icon:'\uD83D\uDC36', category:'after', subject:'english', module:'basics', stars:1, nutri:'wisdom', weekendOnly:false },
+            { id:'a_calc', name:'\u6570\u5B66\u8BA1\u7B97\u9898 1 \u9875', icon:'\uD83E\uDDEE', category:'after', subject:'math', module:'basics', stars:2, nutri:'wisdom', days:[1,2,3,4], weekendOnly:false },
+            { id:'e_math_talk', name:'\u8BB2\u8BB2\u4ECA\u5929\u7684\u6570\u5B66\u9898', icon:'\uD83D\uDCAC', category:'after', subject:'math', module:'basics', stars:2, nutri:'wisdom', days:[1,2,3,4], startMin:1140, weekendOnly:false },
+            // ===== ③ 阅读时间 =====
+            { id:'e_read', name:'\u8BED\u6587\u9605\u8BFB 15 \u5206\u949F', icon:'\uD83D\uDCDA', category:'after', subject:'chinese', module:'reading', stars:2, nutri:'wisdom', weekendOnly:false },
+            { id:'w_weiyang6', name:'\u672A\u6CF1\u4E2D\u6587 2 \u4E2A', icon:'\uD83D\uDCDA', category:'after', subject:'chinese', module:'reading', stars:2, nutri:'wisdom', days:[6,0], weekendOnly:false },
+            { id:'a_weiyang', name:'\u672A\u6CF1\u82F1\u6587 2 \u4E2A', icon:'\uD83D\uDCDA', category:'after', subject:'english', module:'reading', stars:2, nutri:'wisdom', weekendOnly:false },
+            // ===== ④ 拔高时刻（有余力才做） =====
+            { id:'w_eng_hw', name:'\u82F1\u8BED\u57F9\u8BAD\u73ED\u4F5C\u4E1A', icon:'\uD83D\uDCD5', category:'after', subject:'english', module:'stretch', stars:3, nutri:'wisdom', days:[0], weekendOnly:false },
+            { id:'e_53', name:'53 \u5929\u5929\u7EC3 \u00B7 \u6570\u5B66\u540C\u6B65', icon:'\uD83D\uDCD8', category:'after', subject:'math', module:'stretch', stars:2, nutri:'wisdom', days:[1,2,3,4], startMin:1140, weekendOnly:false },
+            { id:'w_math_hw', name:'\u6570\u5B66\u601D\u7EF4\u8BFE\u4F5C\u4E1A', icon:'\u270F\uFE0F', category:'after', subject:'math', module:'stretch', stars:3, nutri:'wisdom', days:[0], weekendOnly:false },
+            { id:'e_redo', name:'\u9519\u9898\u91CD\u505A', icon:'\uD83D\uDD01', category:'after', subject:'math', module:'stretch', stars:2, nutri:'wisdom', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
+            { id:'e_vary', name:'\u53D8\u5F0F\u7EC3\u4E60', icon:'\u270D\uFE0F', category:'after', subject:'math', module:'stretch', stars:2, nutri:'wisdom', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
+            // ===== ⑤ 运动时刻 =====
+            { id:'w_family', name:'\u8FD0\u52A8 30 \u5206\u949F', icon:'\uD83E\uDD38', category:'after', subject:'sport', module:'sport', stars:3, nutri:'energy', days:[6,0], weekendOnly:false },
+            { id:'e_move', name:'10 \u5206\u949F\u8F7B\u91CF\u8FD0\u52A8', icon:'\uD83E\uDD38', category:'after', subject:'sport', module:'sport', stars:2, nutri:'energy', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
+            // ===== 生活作息（固定流程，不进模块统计） =====
+            { id:'e_pack', name:'\u6574\u7406\u4E66\u5305', icon:'\uD83C\uDF92', category:'after', subject:'life', module:'routine', stars:1, nutri:'peace', days:[1,2,3,4], startMin:1140, weekendOnly:false },
+            { id:'e_chore', name:'\u548C\u5988\u5988\u4E00\u8D77\u505A\u5BB6\u52A1', icon:'\uD83E\uDDF9', category:'after', subject:'life', module:'routine', stars:3, nutri:'peace', days:[6,0], weekendOnly:false },
+            { id:'n_sleep', name:'21:00 \u524D\u4E0A\u5E8A\u7761\u89C9', icon:'\uD83C\uDF19', category:'night', subject:'life', module:'routine', stars:2, nutri:'peace', weekendOnly:false },
+            { id:'n_eyedrop', name:'\u6EF4\u773C\u836F\u6C34', icon:'\uD83D\uDCA7', category:'night', subject:'life', module:'routine', stars:1, nutri:'peace', weekendOnly:false }
         ];
 
         let DEFAULT_SHOP = [
@@ -3629,6 +3718,34 @@
         const SUBJECT_ORDER = ['chinese', 'english', 'math', 'sport', 'mixed', 'life'];
         // 只有这些时段按学科分组；早上和睡前平铺（避免为两三项再造一层标题）
         const SUBJECT_GROUPED_CATS = ['after'];
+
+        // ===== 功能模块（v19 · 2026-11-27 天姝定的「重新设计功能模块」）=====
+        // ☠️ 这是**第三个维度**，别和另外两个混：
+        //      category = 时段（早上/放学后/睡前）→ 决定她在一天里的哪一段做，动线靠它
+        //      subject  = 学科（语文/数学/英语）→ 只用于数据标注，不参与分组
+        //      module   = 任务性质（作业/基本功/阅读/拔高/运动/生活）→ 回答"这件事对我意味着什么"
+        //    天姝要的是 module：作业必须交、基本功天天练、阅读是习惯、拔高有余力、运动管身体。
+        //    物理上仍按时段排（早上起来先做早餐，不可能先做"校内作业"），
+        //    但每个时段**内部**按 module 分组 —— 这样"今天核心做完没"一眼可见。
+        const MODULE_CONFIG = {
+            homework: { label:'\uD83D\uDCCB 校内作业' },
+            basics:   { label:'\u270F\uFE0F 基本功巩固' },
+            sport:    { label:'\uD83C\uDFC3 运动时间' },
+            reading:  { label:'\uD83D\uDCD6 阅读训练' },
+            stretch:  { label:'\uD83D\uDE80 拔高板块' },
+            routine:  { label:'\uD83E\uDDF8 生活作息' },
+        };
+        // 渲染顺序 = **天姝 2026-11-27 亲自排的**，别按"重要性"自己调：
+        //   ① 校内作业 ② 基本功巩固 ③ 运动时间 ④ 阅读训练 ⑤ 拔高板块
+        //   运动排在阅读之前是有意的 —— 放学后先动一动再坐下读书，是这个年龄的实际节奏。
+        const MODULE_ORDER = ['homework', 'basics', 'sport', 'reading', 'stretch', 'routine'];
+        // 达标线之内的模块：这三块做完 = 今天够了（天姝 2026-11-27 定：作业 + 基本功 + 阅读）
+        // ⚠️ 拔高/运动/生活作息 **不进分母** —— 它们做不完不该让"今天没做到"。
+        const CORE_MODULES = ['homework', 'basics', 'reading'];
+        // ☠️ v20 起**没有 MODULE_GROUPED_CATS 了**：时段（morning/after/night）已退出渲染，
+        //    模块不再是"段内的二级分组"，而是一级且唯一的分组维度。
+        //    category 字段还留在 data 里 —— 课程表、编辑弹窗、startMinOf 排序仍在用它，
+        //    但它**不再决定页面上出现哪一段标题**。
 
         // ========== 培训班课程表 ==========
         // 新学期课后班/兴趣班：如需显示，按下面格式添加（periods 为上课日期区间）
@@ -3789,13 +3906,18 @@
         function nutriJudged() {
             return ['calcium', 'wisdom', 'energy', 'peace'].filter(function (k) { return nutriToday(k).total > 0; });
         }
-        // 四维全满：四个方向今天都有任务，且全部达标。
-        // ⚠️ 2026-10-26 起「活力(energy)」只剩周末的「运动 30 分钟」→ 工作日四维里缺一维，
-        //    四维全满**只会在周六日发生**。这是任务表调整的直接后果（天姝要求工作日取消户外运动），
-        //    不是判定逻辑出错。要恢复工作日全满，得给工作日加一项 energy 任务。
+        // 四维全满：今天**有任务**的维度全部达标。
+        // ☠️ 2026-11-27 修：原判据是 `if (judged.length < 4) return false;` —— 写死四个维度。
+        //    早餐三项删掉后 calcium（钙钙）**没有任何任务来源**，judged 最多只有 3 维
+        //    ⇒ 这个函数永远返回 false ⇒ 「四维全满」成就永远解锁不了、光环永远不亮、
+        //    celebrateFourFull 永远不触发。这是删任务最阴的连带伤害：
+        //    判据写在**另一个函数**里，改数据和改渲染的时候都看不见它。
+        //    现在改成"今天有任务的维度都必须达标"——没有任务的维度不判定（她根本没机会做）。
+        // ⚠️ 语义变化要知道：现在只有三维，达标门槛比原来低。如果以后加了吃/喝类任务
+        //    （calcium 回来），它会自动变回四维判断，不用再改这里。
         function nutriAllFull() {
             const judged = nutriJudged();
-            if (judged.length < 4) return false;
+            if (!judged.length) return false;
             return judged.every(function (k) { return nutriReached(k) === true; });
         }
         function nutriLevel(n) { return (n || 0) >= 12 ? 3 : (n || 0) >= 8 ? 2 : (n || 0) >= 4 ? 1 : 0; }
@@ -4233,19 +4355,22 @@
            而现有文字与语音是一一对应的，动文字反而制造真错配。
            选话优先级：任务专句 → 该维通用句 → 通用夸一句。 */
         const TASK_LINE = {          // 任务 → 确实成立的那几句（没列出的走维度通用句）
-            m_break:   ['task_calcium1'],            // 「早餐吃完啦」只对早餐成立
-            m_milk:    ['task_calcium2'],            // 「喝了好喝的牛奶」只对牛奶成立
+            // ☠️ 2026-11-27 清死条目（第二批）：e_read_wk / a_abc / w_weiyang0 三个阅读任务已删
+            //    （天姝：「阅读只保留未泱英文 2 个 + 语文阅读 15 分钟，周末增加未泱中文 2 个」）。
+            //    台词表里留着已删 id 是**死条目**：永远不命中，还会让
+            //    `_verify_petline_match.js` 的「台词↔任务」一致性检查报警。
+            //    守门断言就靠这条报警活着，别嫌它吵 —— 删任务时它替你拦下过一次。
             m_enread:  ['task_wisdom1'],
-            e_read:    ['task_wisdom1'], e_read_wk: ['task_wisdom1'], e_engread: ['task_wisdom1'],
-            a_abc:     ['task_wisdom1'], a_weiyang: ['task_wisdom1'],
-            w_weiyang6:['task_wisdom1'], w_weiyang0:['task_wisdom1'],
+            e_read:    ['task_wisdom1'], a_weiyang: ['task_wisdom1'],
+            w_weiyang6:['task_wisdom1'],
             // 2026-10-26：a_sport（户外运动）已从任务库删除，周末运动改用 w_family ——
             //   台词表里留着已删 id 是死条目（永远不会命中），一并清掉。
             w_family:  ['task_energy1', 'task_energy2']
         };
         // 维度通用句：句子里**不含"具体做了哪一项"**，该维任何任务都成立
+        // ☠️ 2026-11-27：calcium 已无任何任务来源（早餐三项全删）→ 它的专句是死条目，删掉。
+        //    如果以后再加"吃/喝"类任务，记得把 calcium 这句加回来。
         const NUTRI_LINE = {
-            calcium: ['witness'],                        // 「你刚才做得又快又好」——炒蛋等没有专句的走这句
             wisdom:  ['task_wisdom2'],                   // 「哇，你又变聪明一点点啦！」
             energy:  ['task_energy1', 'task_energy2'],   // 该维只有运动类任务，两句都成立
             peace:   ['task_peace2']                     // 「今天也安安心心地过完啦！」
@@ -4899,9 +5024,16 @@
                 }).join('') + '</div>';
             }
             // ③ 四维可视化（条形 + 等级色）
-            const maxN = Math.max(12, n.calcium || 0, n.wisdom || 0, n.energy || 0, n.peace || 0);
+            // ☠️ 2026-11-27：早餐三项（早餐/牛奶/炒蛋）删除后，**calcium（钙钙）再无任何来源**。
+            //    写死四维会让它永远显示「累计 0 口」+ 空条 —— 一条孩子永远填不满的格子，
+            //    比不显示更打击人（和「工作日缺活力维」是同一类问题）。
+            //    改成只画「当前任务库里真的有任务属于这个维度」的，缺来源的维度自动隐去。
+            const NUTRI_KEYS = ['calcium', 'wisdom', 'energy', 'peace'].filter(function (k) {
+                return (state.tasks || []).some(function (t) { return t && t.nutri === k; });
+            });
+            const maxN = Math.max(12, NUTRI_KEYS.reduce(function (m, k) { return Math.max(m, n[k] || 0); }, 0));
             let nu = '';
-            ['calcium', 'wisdom', 'energy', 'peace'].forEach(function (k) {
+            NUTRI_KEYS.forEach(function (k) {
                 const v = n[k] || 0, lv = nutriLevel(v);
                 nu += '<div class="pp-bar-row">' +
                         '<span class="lb">' + NUTRI_ICON[k] + ' ' + NUTRI_NAME[k] + '</span>' +
@@ -5453,7 +5585,13 @@
         // ensureValidState 用它决定要不要跑 coinsSpent 迁移。（理由见 loadState 里的长注释）
         let migrateSpentDone = false;
         let state = {
-            tasks: DEFAULT_TASKS,
+            // ☠️ 必须**深拷贝**：原来写的是 `tasks: DEFAULT_TASKS`，
+            //    于是 state.tasks 与 DEFAULT_TASKS 是**同一个数组引用**，
+            //    applyTaskPatches() 里那些"原地改 t.days / t.name"的老补丁
+            //    会顺手把 **DEFAULT_TASKS 自己**改掉 ——
+            //    末尾的 taskCanon 想拿它当"正确值"去校正，结果拿到的是已被污染的那份，
+            //    校正等于没做（2026-11-30 实测：内嵌兜底场景下名字/天数一直是旧的）。
+            tasks: JSON.parse(JSON.stringify(DEFAULT_TASKS)),
             shop: DEFAULT_SHOP,
             owned: [],
             // 当前穿戴：decor/scene 存 shop 里的 id（空 = 还没挑，按"最新买的那件"兜底）
@@ -5633,7 +5771,7 @@
         }
 
         // 一次性任务参数校准（ensureValidState 里调用，只跑一遍）
-        const TASK_PATCH_VER = 9;
+        const TASK_PATCH_VER = 10;   // v20（2026-11-27）：任务库整份重排 + 末尾 taskCanon 口径校正
         function applyTaskPatches() {
             if ((state.taskPatchVer || 0) >= TASK_PATCH_VER) return;
             if (!Array.isArray(state.tasks)) state.tasks = [];
@@ -5925,6 +6063,51 @@
                 const ib = b ? V8_SEQ.indexOf(b.id) : -1;
                 return (ia < 0 ? 9000 : ia) - (ib < 0 ? 9000 : ib);
             });
+
+            // ===== ☠️ 已下线任务黑名单（2026-11-27 第二轮踩出来的坑）=====
+            // 这段历史 patch 全是"**若不存在就 push**"的写法，于是天姝要求删掉的任务
+            // 会被**更早的 patch 重新加回来**：
+            //   · v5 里 push 了 a_en_dict（英语班单词默写复习）
+            //   · v7 里 push 了 e_read_wk（课外阅读 30 分钟）
+            // 已装设备的 taskPatchVer 已经是 9，不会再跑这段；但**新设备 / 清过缓存的设备**
+            // patchVer = 0 → 全量重跑 → 刚删掉的两项又冒出来。
+            // （`_verify_static_data.js` 就是这么抓到的：DEFAULT_TASKS 27 条，state.tasks 29 条。）
+            // 所以清理必须放在 patch 的**最后**：不管前面哪一版把它加回来，这里一律抹掉。
+            // ⚠️ 以后每删一个任务，都要把 id 加进这张表 —— 否则它会借 patch 复活。
+            const TASK_RETIRED = ['e_engread', 'm_break', 'm_milk', 'm_egg',
+                                  'a_dictation', 'a_en_dict', 'e_read_wk', 'a_abc', 'w_weiyang0'];
+            state.tasks = (state.tasks || []).filter(function (x) {
+                return x && TASK_RETIRED.indexOf(x.id) < 0;
+            });
+
+            // ===== 口径校正：state.tasks 一律向 DEFAULT_TASKS 收敛（2026-11-27 v20）=====
+            // ☠️ 为什么删完任务还不够：历史 patch 写的是**具体值**（days / name / module），
+            //    它们只跑在"没升过级"的设备上 —— 已装设备 patchVer=9 不跑了，
+            //    但**新设备 / 清了缓存 / 换了浏览器**的 patchVer=0 → 全量重跑 →
+            //    v20 刚定下的"每天听写"又被改回"周一到周四"，分母跟着少 3 项。
+            //    （2026-11-30 实测：周五应显示 14 项，只出来 11 项。）
+            // 校正原则：
+            //   · 只对齐**定义字段**，不碰 todayChecks / history（打卡记录是既成事实）
+            //   · 只遍历 state.tasks 现有条目 → 天姝**删掉的**任务不会被加回来
+            //   · DEFAULT_TASKS 里没有的 id（她自己在界面里新增的）原样不动
+            //   · 放在 patch 的最后一步：不管前面哪一版写了旧值，这里一律拉回正
+            (function taskCanon() {
+                if (!Array.isArray(DEFAULT_TASKS)) return;
+                const canon = {};
+                DEFAULT_TASKS.forEach(function (t) { if (t && t.id) canon[t.id] = t; });
+                state.tasks = (state.tasks || []).map(function (t) {
+                    if (!t || !t.id) return t;
+                    const c = canon[t.id];
+                    if (!c) return t;                       // 她自己加的任务，保留
+                    // 定义整份以 DEFAULT_TASKS 为准；只留下不会进数据的运行时痕迹
+                    const keep = {};
+                    ['done', 'lastDone'].forEach(function (k) {
+                        if (Object.prototype.hasOwnProperty.call(t, k)) keep[k] = t[k];
+                    });
+                    return Object.assign({}, JSON.parse(JSON.stringify(c)), keep);
+                });
+            })();
+
             state.taskPatchVer = TASK_PATCH_VER;
         }
 
@@ -6383,8 +6566,9 @@
         // 2026-09-23：warn_calcium「牛奶还没喝完」/ warn_wisdom「想听你讲一个故事」都点了具体的事，
         // 判据必须落到具体任务上，否则维度被判"未完成"时会说出与事实不符的提醒。
         // 2026-10-26：m_read_cn（语文朗读·金波四季美文）已删，从判定表里移除
-        const READING_IDS = ['m_enread', 'e_read', 'e_read_wk', 'e_engread',
-                             'a_abc', 'a_weiyang', 'w_weiyang6', 'w_weiyang0'];
+        // 2026-11-27：清掉已删的阅读 id（e_engread / e_read_wk / a_abc / w_weiyang0）——
+        //   和 TASK_LINE 必须**同源**，否则"还有阅读没做"的提醒会说出一件不存在的事。
+        const READING_IDS = ['m_enread', 'e_read', 'a_weiyang', 'w_weiyang6'];
         function hasPendingTask(id) {
             return calcTodayPending().some(function (t) { return t.id === id; });
         }
@@ -8227,19 +8411,31 @@
             fill.style.width = `${percent}%`;
             fill.className = 'progress-fill' + (percent === 100 ? ' complete' : '');
 
-            // 「现在该做的」小提示：保留"已到时段"维度（告诉孩子"现在做哪个"，与全天"还剩"区分开）
+            // 「接下来做哪个」小提示（v20 改口径，2026-11-27）
+            // ☠️ 原来这句是「现在该做的还有 N 项」，N 由 calcPendingDue() **按时段**算。
+            //    v20 取消时段后这句话有两个毛病：
+            //      ① 语义失去依据 —— 页面上已经没有"早上/放学后"，哪来的"现在该做"
+            //      ② 跟进度条那句「还剩 N 项」几乎重复，两句都在报数量，等于占一行不办事
+            //    改成指向**第一个还没做完的模块**（顺序就是天姝定的 MODULE_ORDER）：
+            //    对 7 岁的用处从"还剩多少个"变成"接下来做哪个" —— 后者才是她真正卡住的地方。
             const hint = document.getElementById('pendingHint');
             if (hint) {
-                const pendingDue = calcPendingDue();
-                const pendingAll = calcTodayPending().length;
-                if (pendingDue === 0 && pendingAll === 0) {
+                const allPending = calcTodayPending();
+                if (!allPending.length) {
                     hint.textContent = '🎉 今天的任务全部完成啦！';
                     hint.className = 'pending-hint done';
-                } else if (pendingDue === 0) {
-                    hint.textContent = '✅ 现在该做的都做完啦，晚一点还有 ' + pendingAll + ' 项';
-                    hint.className = 'pending-hint done';
                 } else {
-                    hint.textContent = '现在该做的还有 ' + pendingDue + ' 项，一样一样来 🙂';
+                    let firstMk = '';
+                    for (const mk of MODULE_ORDER) {
+                        if (allPending.some(function (t) {
+                            return (MODULE_CONFIG[t.module] ? t.module : 'routine') === mk;
+                        })) { firstMk = mk; break; }
+                    }
+                    // 去掉 label 开头的 emoji，句子里要的是纯文字
+                    const lb = firstMk
+                        ? MODULE_CONFIG[firstMk].label.replace(/^[^一-龥A-Za-z]+/, '').trim()
+                        : '';
+                    hint.textContent = lb ? ('🎯 接下来先做「' + lb + '」') : '🎯 一样一样来';
                     hint.className = 'pending-hint';
                 }
             }
@@ -8675,158 +8871,138 @@
             playSound('celebrate');
         }
 
+        // ===== v19：模块折叠状态（2026-11-27 五模块重构）=====
+        // ☠️ 临时 UI 状态三种存法只有一种对（v17 收藏区已经踩过一遍，错误 69）：
+        //    · 记在 DOM 的 class 上 → renderAll() 一重绘就丢，点完立刻弹回去
+        //    · 记进 state          → 会进 SYNC_FIELDS 被同步到妈妈那台设备，还会落盘活过刷新
+        //    · **模块级 let（正解）** → 跨重绘不丢，刷新回到默认
+        //    判断标准：这个状态需要活过刷新吗？需要跨设备一致吗？都不需要 → 用 let。
+        let _moduleOpen = {};
+        function moduleIsOpen(mk) {
+            if (Object.prototype.hasOwnProperty.call(_moduleOpen, mk)) return !!_moduleOpen[mk];
+            // 默认只收起「拔高板块」—— 它是唯一"有余力才做"的。
+            // ☠️ 生活作息必须默认展开（v19 第一版把它一起收起，375 实拍发现只剩一行标题，
+            //    整理书包 / 21:00 上床 / 滴眼药水全被藏起来）。
+            // ☠️ 运动只有 1 项，收起一张一行高的卡没有意义 → 也展开。
+            return mk !== 'stretch';
+        }
+        function toggleModule(mk) {
+            _moduleOpen[mk] = !moduleIsOpen(mk);
+            renderTasks();
+        }
+
         function renderTasks() {
             const container = document.getElementById('categoriesContainer');
-            const weekend = isWeekend();
+            if (!container) return;   // v20：卡片容器可能还没来得及挂上（init 期间），别抛
 
-            // 分离待完成、已完成、非活跃周末任务
-            const pendingByCat = {};
+            // ===== v20（2026-11-27）：去掉「早上 / 放学后 / 睡前」三段，直接按五个模块平铺 =====
+            // 天姝：「没有早上、放学后、晚上这几个概念了，就按照任务表的 5 个内容进行」
+            //   旧结构是两层：category（时段）→ module（模块）
+            //       早上 ─┬ 基本功（英语熏听）
+            //             └ 阅读（早上读两句英语）
+            //       放学后 ─┬ 校内作业
+            //              ├ 基本功（计算 / 听写 …）   ← 同一个模块出现第二次
+            //              └ 阅读（课外阅读 / 未泱英文）← 同一个模块出现第三次
+            //   两层结构的真实代价：**同一个模块被拆到不同时段里各出现一次**，
+            //   于是"阅读今天还剩几项"永远算不对 —— 页面上的 2/2 和 3/5 说的是同一件事，
+            //   却分在两个框里。7 岁不可能做完这个加法。
+            //   新结构只有一层：模块。时段退化成纯数据字段（课程表 / startMinOf 还在用）。
+            const byModule = {};       // 模块 → 还没做的任务
+            const totalByModule = {};  // 模块 → 今天该做几项（含已完成）
             const completedTasks = [];
-            for (const cat of Object.keys(CATEGORY_CONFIG)) {
-                pendingByCat[cat] = [];
-            }
 
             for (const task of state.tasks) {
-                const isActive = taskActiveToday(task);
-                const isChecked = state.todayChecks[task.id] || false;
-                if (!isActive) {
-                    continue;
-                } else if (isChecked) {
+                if (!taskActiveToday(task)) continue;
+                const mk = MODULE_CONFIG[task.module] ? task.module : 'routine';
+                totalByModule[mk] = (totalByModule[mk] || 0) + 1;
+                if (state.todayChecks[task.id]) {
                     completedTasks.push(task);
                 } else {
-                    (pendingByCat[task.category] || (pendingByCat[task.category] = [])).push(task);
+                    (byModule[mk] || (byModule[mk] = [])).push(task);
                 }
             }
+
+            // 一张任务卡。
+            // v20 精简两样东西（天姝：「页面我希望清爽一些，不要太复杂」）：
+            //   ① 去掉 nutri-tag（「钙钙 / 智慧 / 活力 / 安心」）—— 那是宠物系统的内部维度，
+            //      7 岁看不懂；而且早餐删掉后「钙钙」已经没来源了，挂在每张卡上纯是噪音。
+            //   ② 去掉 ▲▼ 排序按钮 —— 时段取消后"先做哪个"由模块顺序回答了，
+            //      两个 12px 的小箭头把 60px 高的卡塞满，点起来还容易误触（孩子手指粗）。
+            //   星星保留：那是她要攒的东西，看得见才有动力。
+            const cardHTML = function (task) {
+                const tag = (task.plate ? '<span class="weekend-tag">光盘才算</span>' : '') + parentTagHTML(task.id);
+                return `<div class="task-card" 
+                            id="task-${task.id}" 
+                            onclick="toggleTask('${task.id}')">
+                        <div class="check-circle"></div>
+                        <div class="task-icon">${task.icon}</div>
+                        <div class="task-info">
+                            <div class="task-name">${task.name}${tag}</div>
+                            <div class="task-stars-row">
+                                ${Array(task.stars || 1).fill('<span class="star-mini">\uD83E\uDE99</span>').join('')}
+                                ${task.timer ? timerChip(task) : ''}
+                            </div>
+                        </div>
+                    </div>`;
+            };
 
             let html = '';
 
-            // 1. 渲染待完成任务（按分类，只显示未完成的）
-            for (const [catKey, tasks] of Object.entries(pendingByCat)) {
-                if (tasks.length === 0) continue;
-                // ☠️ 2026-09-26 必须判空：上面第 6040 行用的是
-                //      `(pendingByCat[task.category] || (pendingByCat[task.category] = [])).push(task)`
-                //    —— 它会给**任意**未知分类现造一个桶，于是这里的 catKey 可能不在
-                //    CATEGORY_CONFIG 里 → config 为 undefined → 下一行 config.class 抛
-                //    TypeError。而这个函数是 renderAll() 的**第 7 个**调用，
-                //    renderAll 没有 try/catch 隔离 ⇒ 后面 renderMedals / renderHistory
-                //    永远执行不到（奖章墙、历史空白），init 里 7655 那次还会把
-                //    listenCloudChanges / checkLiveVersion 一起带崩。
-                //    ensureValidState 只在**加载时**把任务分类收敛到合法值，但
-                //    ① 编辑弹窗改分类的那一刻是直接写 state.tasks 的，
-                //    ② 若某次运行中 CATEGORY_CONFIG 被换掉 / 任务被注入，
-                //       ensureValidState 已经跑过了 —— 两条路都够不着这里。
-                //    所以这里必须自己守住：渲染层不能假设数据一定合法。
-                const config = CATEGORY_CONFIG[catKey] || { label: catKey, class: '' };
-                // 周末把「放学后」显示成「周末学习」：同一分类、同一配色，只是换个说法
-                const catLabel = (weekend && config.weekendLabel) ? config.weekendLabel : config.label;
-                const allActiveInCat = state.tasks.filter(t => t.category === catKey && taskActiveToday(t));
-                const doneInCat = allActiveInCat.filter(t => state.todayChecks[t.id]).length;
-                // 2026-10-27 v8：有课的日子在这一段的标题上标出来。
-                // 天姝定的是「只标注不减负」：项数一个不动，只告诉她
-                // "今天时间被课占了，不是你磨蹭"。周末 after 段不看时间（startMinOf
-                // 返回 0），标了反而让人误以为要等到下午 → 只在工作日显示。
-                let courseNote = '';
-                if (catKey === 'after' && !weekend && hasCourseToday()) {
-                    let lastEnd = 0;
-                    getTodayCourses().forEach(function (c) {
-                        const e = courseEndMin(c);
-                        if (e !== null && e > lastEnd) lastEnd = e;
-                    });
-                    courseNote = `<span class="cat-course-note">🏫 今天有课`
-                               + (lastEnd ? ` · ${fmtMinHM(lastEnd)} 后` : '') + `</span>`;
-                }
-
-                // 2026-10-27 v7：分组段不再是一条长列表 —— 每个科目单独一张卡片
-                html += `<div class="category ${config.class}">
-                    <div class="category-header">
-                        ${catLabel}
-                        <span class="category-count">${doneInCat}/${allActiveInCat.length}</span>${courseNote}
-                    </div>`;
-
-                // 一张任务卡（平铺和按学科分组两条路都要用，所以抽出来）
-                const cardHTML = function (task) {
-                    const tag = (task.plate ? '<span class="weekend-tag">光盘才算</span>' : '') + parentTagHTML(task.id);
-                    return `<div class="task-card" 
-                                id="task-${task.id}" 
-                                onclick="toggleTask('${task.id}')">
-                            <div class="check-circle"></div>
-                            <div class="task-icon">${task.icon}</div>
-                            <div class="task-info">
-                                <div class="task-name">${task.name}${tag}</div>
-                                <div class="task-stars-row">
-                                    ${Array(task.stars).fill('<span class="star-mini">🪙</span>').join('')}
-                                    ${task.timer ? timerChip(task) : ''}
-                                    ${task.nutri ? '<span class="nutri-tag n-' + task.nutri + '">' + NUTRI_NAME[task.nutri] + '</span>' : ''}
-                                </div>
-                            </div>
-                            <div class="task-order" title="先做哪个你说了算">
-                                <button onclick="event.stopPropagation();moveTask('${task.id}',-1)">▲</button>
-                                <button onclick="event.stopPropagation();moveTask('${task.id}',1)">▼</button>
-                            </div>
-                        </div>`;
-                };
-
-                // 2026-10-26：放学后 / 周末学习 按学科做二级分组；早上、睡前平铺
-                // 2026-10-27 v7：分组段把每一科包成**独立卡片**（.subject-card），
-                //   宽屏两列并排、手机单列 —— 原来是一条长列表 + 虚线小标题，
-                //   11 项串下来整屏都放不下，看着又长又腻。
-                if (SUBJECT_GROUPED_CATS.indexOf(catKey) >= 0) {
-                    const bySubject = {};
-                    for (const task of tasks) {
-                        const sk = SUBJECT_CONFIG[task.subject] ? task.subject : 'life';
-                        if (!bySubject[sk]) bySubject[sk] = [];
-                        bySubject[sk].push(task);
-                    }
-                    html += `<div class="subject-grid">`;
-                    for (const sk of SUBJECT_ORDER) {
-                        const arr = bySubject[sk];
-                        if (!arr || !arr.length) continue;
-                        // 每科自己的 x/y：让她一眼看出「语文还剩 2 项」，而不用数
-                        const allInSub = allActiveInCat.filter(function (t) {
-                            return (SUBJECT_CONFIG[t.subject] ? t.subject : 'life') === sk;
-                        });
-                        const doneInSub = allInSub.filter(function (t) { return state.todayChecks[t.id]; }).length;
-                        html += `<div class="subject-card sc-${sk}" id="subject-${catKey}-${sk}">
-                            <div class="subject-header">
-                                <span class="subject-label">${SUBJECT_CONFIG[sk].label}</span>
-                                <span class="subject-count">${doneInSub}/${allInSub.length}</span>
-                            </div>
-                            <div class="task-list">`;
-                        for (const task of arr) html += cardHTML(task);
-                        html += `</div></div>`;
-                    }
-                    html += `</div>`;
-                } else {
-                    html += `<div class="task-list">`;
-                    for (const task of tasks) html += cardHTML(task);
-                    html += `</div>`;
-                }
-                html += `</div>`;
+            // 今天有课：原来挂在「放学后」段标题上（2026-10-27 v8「只标注不减负」）。
+            // 时段取消后它没有归处了，改成模块区上方一条细提示 —— 信息不丢，只是不再占标题位。
+            if (!isWeekend() && typeof hasCourseToday === 'function' && hasCourseToday()) {
+                let lastEnd = 0;
+                getTodayCourses().forEach(function (c) {
+                    const e = courseEndMin(c);
+                    if (e !== null && e > lastEnd) lastEnd = e;
+                });
+                html += `<div class="day-course-note">\uD83C\uDFEB 今天有课`
+                     + (lastEnd ? ` · ${fmtMinHM(lastEnd)} 后` : '') + `</div>`;
             }
 
-            // 2. 渲染已完成区域
-            if (completedTasks.length > 0) {
-                html += `<div class="category cat-completed">
-                    <div class="category-header">
-                        🏆 今日已完成 (${completedTasks.length}项)
-                        <span class="category-count">太棒了！</span>
+            // 五个模块 + 生活作息（顺序见 MODULE_ORDER）
+            for (const mk of MODULE_ORDER) {
+                const total = totalByModule[mk] || 0;
+                if (!total) continue;   // 今天没有这一块 → 不占位置（清爽的第一条：不显示空壳）
+                const pending = byModule[mk] || [];
+                const done = total - pending.length;
+
+                // 这一块今天全做完了：收成一行，不再占一整张卡
+                //   —— 既清爽，又是比"0/5"更明确的完成反馈
+                if (!pending.length) {
+                    html += `<div class="module-done" id="module-done-${mk}">
+                        <span class="md-check">\u2705</span>
+                        <span class="md-label">${MODULE_CONFIG[mk].label}</span>
+                        <span class="md-count">${total}/${total} 全做完啦</span>
+                    </div>`;
+                    continue;
+                }
+
+                const canFold = CORE_MODULES.indexOf(mk) < 0;
+                const open = canFold ? moduleIsOpen(mk) : true;
+                const inCore = CORE_MODULES.indexOf(mk) >= 0 ? ' in-core' : '';
+                html += `<div class="subject-card sc-${mk}${inCore}${open ? '' : ' collapsed'}" id="module-${mk}">
+                    <div class="subject-header">
+                        <span class="subject-label">${MODULE_CONFIG[mk].label}</span>
+                        <span class="subject-right">
+                            <span class="subject-count">${done}/${total}</span>
+                            ${canFold ? `<span class="mod-fold" onclick="event.stopPropagation();toggleModule('${mk}')">${open ? '收起' : '展开'}</span>` : ''}
+                        </span>
                     </div>
                     <div class="task-list">`;
+                for (const task of pending) html += cardHTML(task);
+                html += `</div></div>`;
+            }
 
+            // 今日已完成：从一整张大卡改成紧凑 chip 流
+            //   原来每个已完成项占一行 60px，做完 10 项就是 600px 的"历史"，把要做的挤下去。
+            //   chip 一行能放 3~4 个，点击照样能撤消（撤销入口不能丢）。
+            if (completedTasks.length > 0) {
+                html += `<div class="done-strip" id="doneStrip">
+                    <div class="done-strip-head">\uD83C\uDFC6 今日已完成 ${completedTasks.length} 项　<span class="done-hint">点一下可以撤消</span></div>
+                    <div class="done-chips">`;
                 for (const task of completedTasks) {
-                    const tag = (task.plate ? '<span class="weekend-tag">光盘才算</span>' : '') + parentTagHTML(task.id);
-                    html += `<div class="task-card completed-item" 
-                                id="task-${task.id}" 
-                                onclick="toggleTask('${task.id}')">
-                            <div class="check-circle">✓</div>
-                            <div class="task-icon">${task.icon}</div>
-                            <div class="task-info">
-                                <div class="task-name">${task.name}${tag}</div>
-                                <div class="task-stars-row">
-                                    ${Array(task.stars).fill('<span class="star-mini">⭐</span>').join('')}
-                                </div>
-                            </div>
-                        </div>`;
+                    html += `<span class="done-chip" id="task-${task.id}" onclick="toggleTask('${task.id}')">${task.icon} ${task.name}</span>`;
                 }
                 html += `</div></div>`;
             }
@@ -10460,7 +10636,7 @@
         //    2026-10-28 bump：data/medals.json 14 → 15 条（v12 加「课程收藏家」course12；
         //    同时改 coursefull 的判定口径 —— 口径是函数在 HTML 里，但 medal 条目在外置，
         //    两边必须一起动，否则远端会把这个 id 过滤掉）。⚠️ 最终列表 = 外置 JSON 的 id 集合。
-        const STATIC_DATA_VER = '20261029.1';
+        const STATIC_DATA_VER = '20261130.1';
         const STATIC_FILES = {
             tasks:     'data/tasks.json',
             shop:      'data/shop.json',
@@ -10508,7 +10684,26 @@
         }
         function applyStaticOverrides(D) {
             D = D || {};
-            if (D.tasks)     { DEFAULT_TASKS = D.tasks; state.tasks = DEFAULT_TASKS; }
+            if (D.tasks) {
+                DEFAULT_TASKS = D.tasks;
+                // ☠️ 这里**不能**写 state.tasks = DEFAULT_TASKS（2026-11-30 实测踩到）。
+                //    调用顺序是：loadStaticData().then(→ applyStaticOverrides → init())，
+                //    而 init() 里的 loadState() 会把 state 从 localStorage **整份重读**，
+                //    这里赋的值马上被覆盖。实测：老设备任务库是 34 项，
+                //    这行跑完仍然是 34 项 —— 看着像"已经覆盖了"，实际一点没生效。
+                //    真正让老设备收敛的是 applyTaskPatches() 末尾的 taskCanon
+                //    （TASK_PATCH_VER 必须跟着 bump，否则 patchVer 已经是新值的设备永远不跑）。
+                //    这一步只负责两件事：① 把 data 立为 DEFAULT_TASKS（canon 的比对基准）
+                //                      ② 清掉 todayChecks 里"已经不在 data 里"的残留 id
+                //    残留会被算进"今天完成了几项" → 出现「完成 6 / 共 5」这种不可能的分母。
+                //    只清 todayChecks，**不动 history** —— 历史是既成事实，不该被事后改写。
+                if (state.todayChecks && typeof state.todayChecks === 'object') {
+                    const aliveIds = new Set(D.tasks.map(function (x) { return x.id; }));
+                    Object.keys(state.todayChecks).forEach(function (id) {
+                        if (!aliveIds.has(id)) delete state.todayChecks[id];
+                    });
+                }
+            }
             if (D.shop)      { DEFAULT_SHOP = D.shop; state.shop = DEFAULT_SHOP; }
             if (D.pets)      PET_KINDS = D.pets;
             // ⚠️ 2026-10-27 v8：空数组也是 truthy。原写法 `if (D.courses)` 在远端 courses.json
