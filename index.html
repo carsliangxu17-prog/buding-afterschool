@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0" data-page-node-id="YXlbOTFHU2Nr6SGRQHt7cy">
     <script>
         (function () {
-        var APP_VERSION = '20261130.3';
+        var APP_VERSION = '20261130.4';
             window.APP_VERSION_STR = APP_VERSION;   // 主脚本里做线上版本自检要用
             try {
                 var params = new URLSearchParams(location.search);
@@ -3254,6 +3254,172 @@
         .pet-collect > .pet-more + .pet-color-row { margin-top: 8px; }
         /* ===== 宠物卡压成一条 END ===== */
 
+        /* ===== 首屏状态条（2026-11-30 v23）START =====
+           天姝 2026-11-30 选方案 1：把「统计卡 + 商店门 + 进度条 + 连续天数」
+           四张各占一条的白卡（实测 146+64+91+41 = 342px）压成**一条**，
+           同时把「古诗词」（209px）挪到任务区后面。
+           依据：四块里「今日完成 0/19」与「还剩 17 项」、「金币结余 999」与
+           「你有 999 枚金币，够买一个小家啦」本来就是同一件事说了两遍。
+
+           ☠️ 做法是**加一层壳 + 追加覆盖**，四块自己的 class / id **一个没改**：
+              `_verify_progress_denominator` / `_verify_shop_door` / `_verify_course_check`
+              全是按 `#progressPercent` / `#pendingHint` / `#freeHint` / `.shop-door` /
+              `.stat-card-tap` 这些钩子断言的 —— 删 DOM 要连带重写 4 套测试，
+              而视觉上根本不需要删。同理 `#todayStars`/`#totalStars`/`#completedCount`
+              的 render 函数也一个字没动。
+           ☠️ 覆盖靠「同特异性下后出现的赢」，所以本块必须在所有旧规则之后。
+           删本块 = 回滚成四张竖排卡片（壳留着无副作用）。
+
+           ⚠️ 不能压的两处「可点感」（错误 68）：
+              · 金币卡 `.stat-card-tap` 的黄边要留着 —— 它是「点这里去花金币」的提示
+              · 商店门保留黄底胶囊，不能拍平成白条，否则又变成"像一条分隔线" */
+        .status-strip {
+            width: 860px; max-width: 100%;
+            margin: 14px auto 0;
+            padding: 9px 14px 10px;
+            box-sizing: border-box;
+            background: #fff;
+            border: 1.5px solid #EFEAE0;
+            border-radius: 16px;
+            box-shadow: 0 2px 12px rgba(180,140,110,0.10);
+            display: flex; flex-wrap: wrap; align-items: center;
+            gap: 7px 16px;
+        }
+        /* ---- 三张统计卡 → 一行（图标 + 数值 + 标签横排） ---- */
+        .status-strip .stats-row {
+            display: flex; align-items: center; gap: 14px;
+            margin: 0; width: auto;
+            /* ☠️ 必须是 `0 1 auto` + 允许换行：`0 0 auto` 是"不许收缩"，375 档三张卡
+               加起来比容器宽 → 第三张的「今日完成」被切在屏幕外（实拍抓到的）。
+               给了 min-width:0 + flex-wrap 之后，放不下就整卡换到下一行，不再半截。 */
+            flex: 0 1 auto; flex-wrap: wrap; min-width: 0;
+        }
+        .status-strip .stat-card {
+            display: flex; align-items: baseline; gap: 4px;
+            padding: 0; background: none; box-shadow: none; border: 0;
+            flex: 0 0 auto; text-align: left; min-width: 0; transition: none;
+        }
+        .status-strip .stat-card:hover { transform: none; }
+        .status-strip .stat-card-tap { border: 1.5px solid #FFE0A3; border-radius: 10px; padding: 1px 8px 2px; }
+        .status-strip .stat-icon { font-size: 14px; line-height: 1; }
+        .status-strip .stat-value { font-size: 18px; font-weight: 800; margin: 0; line-height: 1.1; }
+        .status-strip .stat-label { font-size: 12px; margin: 0; color: #7C8C85; }
+        /* 「去花掉 ›」与右侧的「🎁 奖励商店 ›」是同一个去处 → 收起，省一行字 */
+        .status-strip .stat-go { display: none; }
+
+        /* ---- 商店门 → 小胶囊（黄底保留：可点就得上色） ---- */
+        .status-strip .shop-door {
+            margin: 0; padding: 4px 10px; gap: 5px;
+            width: auto; flex: 0 0 auto;
+            background: linear-gradient(135deg, #FFF7DE, #FFE9B0);
+            border: 1.5px solid #F2C75C; border-radius: 11px;
+            box-shadow: none;
+        }
+        .status-strip .shop-door-icon { font-size: 15px; }
+        .status-strip .shop-door-main { flex: 0 0 auto; display: flex; align-items: baseline; gap: 5px; }
+        .status-strip .shop-door-title { font-size: 13px; font-weight: 800; color: #8A5A00; }
+        /* 副标题「你有 999 枚金币…」与左边的 🏆 余额重复 → 收起 */
+        .status-strip .shop-door-sub { display: none; }
+        .status-strip .shop-door-go { font-size: 12px; }
+
+        /* ---- 连续天数 → 小徽章 ---- */
+        .status-strip #streakArea {
+            margin: 0; width: auto; flex: 0 0 auto;
+            display: flex; align-items: center; gap: 8px; text-align: left;
+        }
+        .status-strip .streak-badge {
+            margin: 0; padding: 4px 10px; font-size: 12.5px; border-radius: 10px;
+            box-shadow: none;
+            background: linear-gradient(135deg, #F2A47C, #E8734A) !important;
+        }
+
+        /* ---- 进度条 → 独占第二行：还剩 N 项 + 条 + 接下来做哪个 + 省下的时间 ---- */
+        .status-strip .progress-section {
+            flex: 1 0 100%; order: 2;
+            margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 5px 10px;
+        }
+        .status-strip .progress-header { margin: 0; gap: 6px; flex: 0 0 auto; }
+        /* v23：『今日进度』四个字只报"这里有进度"，不报任何信息；而且它和第二行
+           真正的两个数（还剩 N 项 / 0-19 完成）叠在一起，看着像在说同一件事。
+           底下的数留着，标签收起。 */
+        .status-strip .progress-text { display: none; }
+        .status-strip .progress-percent { font-size: 15px; font-weight: 800; }
+        .status-strip .progress-bar {
+            flex: 1 1 150px; height: 13px; border-radius: 7px;
+            /* v23：底槽调浅、去掉内阴影 —— 内阴影是它像"沟线"的主要原因。
+               0 项完成时整根条被 renderAll 收起，所以这里只影响"有进度"的样子。 */
+            background: #EEF3F0;
+            box-shadow: none;
+        }
+        .status-strip .progress-fill { border-radius: 7px; min-width: 0; }
+        .status-strip .progress-fill::after { border-radius: 7px; }
+        .status-strip .pending-hint { margin: 0; font-size: 13px; text-align: left; flex: 0 0 auto; }
+        .status-strip .free-hint { margin: 0; font-size: 12.5px; text-align: left; flex: 0 0 auto; }
+
+        /* ---- 无课的日子：把课程块原本的 16px 间距补给任务区 ----
+           .course-section 自带 margin:12px 0 4px；无课时 renderCourses 给它
+           display:none，这 16px 跟着消失 → 任务区紧贴状态条（实拍抓到的）。
+           有课的日子课程块自己带着间距，这里的选择器不命中，不会叠成 32px。 */
+        #app.no-course #categoriesContainer { margin-top: 16px; }
+        /* ===== 首屏状态条 END ===== */
+
+        /* ===== 我的这一周 START（v23 2026-11-30）=====
+           与 .medal-card 同一套视觉语言（白底 + 2px 淡蓝边 + 20px 圆角），
+           因为它们是上下相邻的两张卡，长得不一样会像两个 app 拼起来的。
+           7 个格子用 flex:1 平分宽度：320 宽手机上每格约 38px，1536 大屏每格约 110px，
+           一套规则通吃，不用写 @media（☠️ 不写死列数/宽度＝错误 43）。
+           三档用"底色深浅"区分，不只靠颜色：全做完=深绿实心+白✓，
+           做了一半=浅绿+绿点，没做=灰+灰点，还没到=虚线空（防止以为"今天已经过了"）。 */
+        /* ☠️ 宽度必须跟勋章卡一致（实测 .medal-card = 860px 居中）：
+           第一次写成通栏时量到 1440px，同一页里就出现第三种密度
+           （状态条/勋章 860、任务区 1300、这张 1440）——「一页不许两种密度」。
+           margin auto 让它和勋章卡左右边界严格对齐（1536 下都是 338~1198）。 */
+        .week-card { background:#fff;border:2px solid #E3EAF6;border-radius:20px;
+            max-width:860px;margin:18px auto 6px;
+            padding:14px 16px;box-shadow:0 3px 14px rgba(90,120,170,0.10); }
+        .wk-head { display:flex;align-items:center;justify-content:space-between;
+            gap:10px;flex-wrap:wrap;font-size:15px;font-weight:700;color:#2F6FA8; }
+        .wk-count { font-size:12px;background:#EAF3FB;color:#2F6FA8;padding:3px 10px;
+            border-radius:10px;font-weight:600; }
+        .wk-grid { display:flex;gap:8px;margin-top:12px; }
+        .wk-cell { flex:1 1 0;min-width:0;height:52px;border-radius:12px;
+            border:2px solid #E9EFF5;background:#F7FAFC;
+            display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px; }
+        /* ☠️ 星期字别用 11px + #9AA5B1：实拍在 375 和 1536 上**都几乎看不见**，
+           格子里只剩一个符号，分不出哪个格是星期几。12px + 加深才读得到。 */
+        .wk-dow { font-size:12px;font-weight:800;color:#7C8A98; }
+        .wk-mark { font-size:16px;font-weight:800;line-height:1;color:#C7D1DA; }
+        /* 末行的「N 天里做了 M 天」整块不许拆行：375 上会被断成 "…做了" / "2 天" 两行，
+           第二行只剩两个字，很难看。nowrap 让它整体换行。 */
+        .wk-nw { white-space:nowrap; }
+        .wk-cell.full { background:#2E9E6B;border-color:#2E9E6B; }
+        .wk-cell.full .wk-dow { color:#E8FFF3; }
+        .wk-cell.full .wk-mark { color:#fff; }
+        .wk-cell.part { background:#E4F5EC;border-color:#B6E2CB; }
+        .wk-cell.part .wk-dow { color:#2E9E6B; }
+        .wk-cell.part .wk-mark { color:#2E9E6B; }
+        /* ☠️ none（没做）与 future（还没到）必须一眼分得开：
+           第一版两者都是"极浅灰 + 浅边框"，实拍出来 7 个格子长得一模一样，
+           看不出"哪天已经过了、哪天还没来"。现在 none 明显更灰更实，future 白底虚线。 */
+        .wk-cell.none { background:#E7EBEF;border-color:#D5DCE4; }
+        .wk-cell.none .wk-dow { color:#8C99A6; }
+        .wk-cell.future { background:#FFF;border-style:dashed;border-color:#E6EBF1; }
+        .wk-cell.future .wk-dow { color:#C6CFD8; }
+        .wk-cell.future .wk-mark { color:transparent; }
+        .wk-plain { margin-top:11px;font-size:13.5px;font-weight:600;color:#41505C; }
+        .wk-plain b { color:#2E9E6B;font-size:16px; }
+        .wk-line { margin-top:7px;font-size:12.5px;line-height:1.5;color:#5A6B7A; }
+        .wk-line b { color:#2F6FA8; }
+        .wk-need b { color:#B4693C; }
+        .wk-ico { margin-right:3px; }
+        @media (max-width:400px) {
+            .wk-grid { gap:5px; }
+            .wk-cell { height:42px;border-radius:10px; }
+            .wk-dow { font-size:10px; }
+            .wk-line { font-size:12px; }
+        }
+        /* ===== 我的这一周 END ===== */
+
 </style>
     <!-- 云端同步改用 LeanCloud（纯 REST，无需 SDK；配置见下方 LC 对象） -->
 </head>
@@ -3280,6 +3446,13 @@
         <!-- v15：妈妈奖励（长期目标）—— 放宠物下方，因为她每天必经这里；
              勋章墙在页面最底部，一周可能才看一次，放那儿等于没有拉力 -->
         <div id="momGoalArea"></div>
+
+        <!-- ===== 首屏状态条（2026-11-30 v23）=====
+             天姝选方案 1：统计卡 / 商店门 / 进度条 / 连续天数 四块并成一条。
+             ⚠️ 四块自己的 class + id 一个都没改（测试按这些钩子断言），
+                只是把它们包进 .status-strip，视觉靠 CSS 追加层压平成一条。
+             ⚠️ 「今日课程」被**挪到壳外面**（它不是状态，是能点打卡的交互块）。 -->
+        <div class="status-strip" id="statusStrip">
 
         <!-- 统计卡片 -->
         <div class="stats-row" data-page-node-id="DQtdYbXEzQg7FVPW4z4UnK">
@@ -3328,14 +3501,13 @@
             <div id="freeHint" class="free-hint"></div>
         </div>
 
-        <!-- 今日课程 -->
-        <div id="courseSection" class="course-section" data-page-node-id="Xp9O7ACjB2FiIWdzMygXIu"></div>
-
-        <!-- 连续打卡徽章 -->
+        <!-- 连续打卡徽章（v23：挪到进度条后面，与上面三块同处一条） -->
         <div id="streakArea" style="text-align:center;" data-page-node-id="H1ySJQACBbDmD5a9NAMgGO"></div>
 
-        <!-- 每日一句 -->
-        <div id="poemArea"></div>
+        </div><!-- /#statusStrip 首屏状态条 -->
+
+        <!-- 今日课程（v23：留在状态条外面 —— 它能点打卡，不是纯状态） -->
+        <div id="courseSection" class="course-section" data-page-node-id="Xp9O7ACjB2FiIWdzMygXIu"></div>
 
         <!-- 任务分类区域 -->
         <div id="categoriesContainer" data-page-node-id="JRTb15BlbkOm0UHJ2bGdec"></div>
@@ -3345,6 +3517,12 @@
             <button class="my-add-btn" onclick="showAddMyTask()">＋ 我想加一项</button>
             <div class="my-add-tip">自己定的目标，做起来更有劲 💪</div>
         </div>
+
+        <!-- 每日一句（v23：从状态条上方挪到这里 —— 209px，它挡在任务区前面最不值） -->
+        <div id="poemArea"></div>
+
+        <!-- 我的这一周（v23）：给布丁看的周回顾，常驻在勋章墙上方 -->
+        <div id="weekCardArea"></div>
 
         <!-- 勋章墙：连续坚持积出来的小勋章 -->
         <div id="medalArea"></div>
@@ -7109,9 +7287,25 @@
             const container = document.getElementById('courseSection');
             if (!container) return;
             if (courses.length === 0) {
-                container.innerHTML = `<div class="course-header">📋 今日课程</div>
-                    <div class="course-empty">今天没有培训班，自由安排 🎈</div>`;
+                // v23（2026-11-30）：无课的日子**整块不渲染**。
+                // ☠️ 原来是「标题 + 一句灰字 + 一个空圆角框」= 76px 的空壳，
+                //    左边还留着 .course-section 的彩色竖边框，看着像没做完。
+                //    这一块在首屏上纯属占地 —— 省下的 76px 直接给了任务卡。
+                // ⚠️ 只清 innerHTML 不够：容器自己是 .course-section（有 padding /
+                //    border / 背景），空壳照样占高度。必须 display:none。
+                container.innerHTML = '';
+                container.style.display = 'none';
+                // ☠️ 容器自己是 .course-section（margin:12px 0 4px），display:none 之后
+                //    这 16px 外边距一起消失 → 任务区直接贴在状态条上（实拍抓到的）。
+                //    用 #app 上的标记把这段间距补给任务区，见 v23 CSS 块。
+                const appEl = document.getElementById('app');
+                if (appEl) appEl.classList.add('no-course');
                 return;
+            }
+            container.style.display = '';
+            {
+                const appEl = document.getElementById('app');
+                if (appEl) appEl.classList.remove('no-course');
             }
             const done = courseDoneCount();
             // 课程总占用：让她（和家长）一眼看到"今天光上课就占了几小时"
@@ -7717,16 +7911,23 @@
         // ☠️ 口径只数 history 里**有记录**的天：没记录的天不做失败处理
         //    （她可能在姥姥家、可能生病）。把"没打卡"算成"没做到"是冤枉她。
         function monthReview(ym) {
-            const out = { ym: ym, days: 0, full: 0, half: 0, miss: 0, stars: 0, copies: 0, newMedals: [] };
+            const out = { ym: ym, days: 0, full: 0, half: 0, miss: 0, idle: 0, stars: 0, copies: 0, newMedals: [] };
             (state.history || []).forEach(function (h) {
                 if (!h || !h.date || String(h.date).slice(0, 7) !== ym) return;
                 out.days++;
                 out.stars += Number(h.stars) || 0;
                 const done = Number(h.completed) || 0;
                 const tot = Number(h.total) || 0;
+                // v23：把「一项都没做」的天（idle）从 miss 里拆出来。
+                // ☠️ 不能并进 miss：miss 的文案是「做得不多」，而 done=0 是"一点没做"，
+                //    两件事混成一件 → 「一起打卡 N 天」和「N 天做得不多」自相矛盾
+                //    （天姝 10/29 定的措辞规则只覆盖"做了但不到一半"这种情形）。
+                // 拆分后 full + half + miss + idle === days，四档互斥且能对上总数。
                 if (tot > 0 && done >= tot) out.full++;
-                else if (tot > 0 && done * 2 >= tot) out.half++;
-                else out.miss++;
+                else if (done > 0) {
+                    if (tot > 0 && done * 2 >= tot) out.half++;
+                    else out.miss++;
+                } else out.idle++;
             });
             // 这月"又攒了几枚" = 该月内所有已得勋章达标周数之和，口径与 ×N 一致：
             //   只看**周一落在该月内**的周（跨月周归前一个月），否则同一周会被数两次。
@@ -8070,9 +8271,13 @@
             state.monthCardSeen = ym;      // 先标记，避免渲染中途异常导致每次打开都弹
             saveState();
             const mo = Number(String(ym).slice(5, 7)) || 0;
+            // v23：「一起打卡 N 天」改成「来了 N 天」——
+            //   r.days 是**有记录的天数**（含一项没做的那几天，跨天归档无条件写），
+            //   说成"打卡"会把没做的天算成做到（天姝 11/30 要求修的口径）。
+            //   「来了」只陈述"她打开过"，下面四档天数为它做分解，加起来正好等于 N。
             let inner = '<div class="mc-block">' +
                 '<div class="mc-big">' + mo + ' \u6708\u53c8\u6512\u4e86 <b>' + r.copies + '</b> \u679a\u52cb\u7ae0</div>' +
-                '<div class="mc-line">\uD83D\uDCC5 \u4e00\u8d77\u6253\u5361 <b>' + r.days + '</b> \u5929</div>';
+                '<div class="mc-line">📅 这个月来了 <b>' + r.days + '</b> 天</div>';
             if (r.full > 0) {
                 inner += '<div class="mc-line">\uD83C\uDF1F \u5176\u4e2d <b>' + r.full + '</b> \u5929\u5168\u90e8\u505a\u5230\u4e86</div>';
             }
@@ -8088,6 +8293,12 @@
                 inner += '<div class="mc-line mc-miss">\uD83D\uDE14 \u8fd8\u6709 <b>' + r.miss +
                          '</b> \u5929\u505a\u5f97\u4e0d\u591a\uff0c\u4e0b\u4e2a\u6708\u54b1\u4eec\u591a\u4e00\u70b9\u597d\u4e0d\u597d</div>';
             }
+            // v23：一项都没做的天单独提，措辞不带羞耻感。
+            //   ☠️ 不能说"没做到"三个字（会和上面「来了 N 天」打架），说"没来得及做"。
+            if (r.idle > 0) {
+                inner += '<div class="mc-line">🌙 还有 <b>' + r.idle +
+                         '</b> 天没来得及做，没关系，下个月慢慢来</div>';
+            }
             inner += '</div>';
             // 下个月只推一个目标 —— 和勋章墙底部同一个口径（一堆目标等于没有目标）
             let nb = null, nl = 9999;
@@ -8102,6 +8313,177 @@
                          ' <b>' + nl + ' \u5929</b>\uff0c\u5c31\u80fd\u5f97\u5230 ' + nb.icon + ' ' + nb.name + '</div>';
             }
             showModal('\uD83D\uDCD6 ' + mo + ' \u6708\u56de\u987e', inner);
+        }
+
+        // ========== v23（2026-11-30）：给布丁看的「我的这一周」 ==========
+        // 为什么要有这张卡：学习周报在「👀 家长区」、月度回顾一个月只弹一次，
+        //   布丁自己看不到任何「一段时间」的形状。她要的是形状，不是百分比。
+        // 天姝 2026-11-30 定（方案 A）：修口径 + 常驻卡片 + 7 个格子。
+        // ☠️ 口径三条（都是实测踩出来的，别改回去）：
+        //   ① 「做得最多 / 最容易漏」按**单项任务**数天数，不按模块。
+        //      各模块任务条数差 4 倍（basics 8 项 / sport 2 项），按模块计「完成次数」时，
+        //      运动就算天天做也只有 10 次，永远排在做了 20 次的基本功后面
+        //      → v14 周报会把 100% 做完的运动判成「需要加油」（11/30 实测复现）。
+        //   ② 全部说「天 / 项」，不出百分比 —— 7 岁读不懂分数（项目铁律）。
+        //   ③ 「该做」只累加**有记录的天**的 total：一次都没打开应用的天不算失败
+        //      （她可能在姥姥家、可能生病），与 monthReview 的口径一致。
+        function weekKidStats() {
+            const now = new Date(state.todayDate);
+            const dow = now.getDay();
+            const monday = new Date(now);
+            monday.setDate(now.getDate() + (dow === 0 ? -6 : 1 - dow));
+            const dates = [], wds = [];
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                dates.push(fmtDate(d));
+                wds.push(d.getDay());
+            }
+            const todayIdx = dates.indexOf(state.todayDate);
+            const histMap = {};
+            (state.history || []).forEach(function (h) {
+                if (h && h.date) histMap[h.date] = h;
+            });
+            // 今天还没归档时用实时值补上，否则卡片上今天永远是灰的
+            const liveDone = calcTodayCompleted();
+            const liveTotal = getActiveTasks().length;
+            const cells = dates.map(function (dt, i) {
+                let st = 'future', done = 0, total = 0, has = false;
+                if (i <= todayIdx) {
+                    const h = histMap[dt];
+                    if (h) { has = true; done = Number(h.completed) || 0; total = Number(h.total) || 0; }
+                    else if (dt === state.todayDate) { has = true; done = liveDone; total = liveTotal; }
+                    st = (!has || done <= 0) ? 'none' : ((total > 0 && done >= total) ? 'full' : 'part');
+                }
+                return { date: dt, wd: wds[i], st: st, done: done, total: total, has: has };
+            });
+            let doneSum = 0, dueSum = 0, fullDays = 0, checkDays = 0;
+            cells.forEach(function (c) {
+                if (c.st === 'future') return;
+                if (c.has) dueSum += c.total;
+                doneSum += c.done;
+                if (c.done > 0) checkDays++;
+                if (c.st === 'full') fullDays++;
+            });
+            // 单项任务各做了几天（history.tasks 里有 id/name，逐天去重）
+            const perTask = {};
+            cells.forEach(function (c) {
+                if (c.st === 'future') return;
+                const h = histMap[c.date];
+                let list = [];
+                if (h && h.tasks && h.tasks.length) {
+                    list = h.tasks.filter(function (t) { return t && t.id; });
+                } else if (c.date === state.todayDate) {
+                    list = getActiveTasks().filter(function (t) { return state.todayChecks[t.id]; })
+                        .map(function (t) { return { id: t.id, name: t.name }; });
+                }
+                list.forEach(function (t) {
+                    if (!perTask[t.id]) perTask[t.id] = { id: t.id, name: t.name || '', cnt: 0 };
+                    perTask[t.id].cnt++;
+                });
+            });
+            // 当前任务库每项「本周该做几天」（按 days 过滤；lock 类在历史里不可复现 → 忽略）
+            const dueOf = {};
+            (state.tasks || []).forEach(function (t) {
+                let n = 0;
+                for (let i = 0; i <= todayIdx; i++) {
+                    if (t.days && t.days.indexOf(cells[i].wd) === -1) continue;
+                    n++;
+                }
+                dueOf[t.id] = n;
+            });
+            const iconOf = function (id) {
+                const t = (state.tasks || []).filter(function (x) { return x && x.id === id; })[0];
+                return (t && t.icon) || '';
+            };
+            // ☠️ 名字必须**优先取当前任务库**，history 里的 name 只是快照：
+            //    任务改过名 → 卡片会显示旧名；history 记录里 name 缺失 → 直接露 id（英文串）。
+            //    任务已被删掉（不在 state.tasks）才回退到历史名字。
+            const nameOf = function (id, fb) {
+                const t = (state.tasks || []).filter(function (x) { return x && x.id === id; })[0];
+                return (t && t.name) || fb || id;
+            };
+            // 做得最多：完成天数最多的单项（≥2 天才值得说 —— 1 天还谈不上"最多"）
+            let best = null;
+            Object.keys(perTask).forEach(function (id) {
+                const p = perTask[id];
+                if (p.cnt < 2) return;
+                if (!best || p.cnt > best.cnt) {
+                    best = { name: nameOf(id, p.name), icon: iconOf(id), cnt: p.cnt };
+                }
+            });
+            // 漏得最多：该做 ≥3 天、**本周至少做过 1 天**、漏 ≥2 天的单项里挑漏得最多的。
+            // ☠️ 「至少做过 1 天」这条不能去掉：任务库有 27 项，一周最多也就做十几项，
+            //    如果允许"0 天"的项参与，卡片在**每周一早上**就会点名「漏得最多：数学计算题
+            //    该做 4 天做了 0 天」——那时候她还没开始，等于每周先骂一句。
+            //    而且 20 项并列 miss 最大时会随任务库顺序漂移，点谁都没行动价值。
+            //    只在她碰过的项里找"做得不稳的那件"，才有改善意义。
+            let worst = null;
+            (state.tasks || []).forEach(function (t) {
+                const due = dueOf[t.id] || 0;
+                if (due < 3) return;
+                const cnt = perTask[t.id] ? perTask[t.id].cnt : 0;
+                const miss = due - cnt;
+                if (cnt < 1 || miss < 2) return;
+                if (!worst || miss > worst.miss) {
+                    worst = { name: t.name, icon: t.icon || '', due: due, cnt: cnt, miss: miss };
+                }
+            });
+            return {
+                cells: cells, doneSum: doneSum, dueSum: dueSum, fullDays: fullDays,
+                checkDays: checkDays, todayIdx: todayIdx, best: best, worst: worst
+            };
+        }
+
+        // 常驻卡片渲染。⚠️ 位置在勋章墙**上方**：勋章是"结果"，这一周是"过程"，
+        //   先看见过程再看奖杯，顺序才对。
+        function renderWeekCard() {
+            const area = document.getElementById('weekCardArea');
+            if (!area) return;
+            const s = weekKidStats();
+            const WD = ['日', '一', '二', '三', '四', '五', '六'];
+            let cells = s.cells.map(function (c) {
+                // 只有"做到全部"才给 ✓；做了一半给一个小圆点；一项没做留空 ——
+                // 三档的底色本来就分得开，符号再都画上反而看不出差别（截图验证过）。
+                const mark = c.st === 'full' ? '✓' : (c.st === 'part' ? '·' : '');
+                const tip = c.st === 'future' ? '还没到'
+                    : (c.st === 'none' ? '这天没做' : c.done + ' / ' + c.total + ' 项');
+                return '<div class="wk-cell ' + c.st + '" title="' + tip + '">' +
+                       '<span class="wk-dow">' + WD[c.wd] + '</span>' +
+                       '<span class="wk-mark">' + mark + '</span></div>';
+            }).join('');
+            let plain;
+            if (s.checkDays === 0) plain = '这周还没开始，做一天这里就亮一格 🌱';
+            else if (s.fullDays > 0) plain = '有 <b>' + s.fullDays + '</b> 天全部做完';
+            else plain = '<b>' + s.checkDays + '</b> 天有做，还没有一天全做完';
+            let lines = '';
+            if (s.best) {
+                lines += '<div class="wk-line"><span class="wk-ico">🏆</span>做得最多：<b>' +
+                         (s.best.icon ? s.best.icon + ' ' : '') + s.best.name + '</b> · ' +
+                         '<span class="wk-nw">' + s.best.cnt + ' 天</span></div>';
+            }
+            if (s.worst) {
+                // 措辞用「漏得最多」而不是「最容易漏」：漏得最多的常常是**一天都没碰**的那项，
+                // "最容易漏"暗示"以前会做、偶尔漏"，对 0 天的情况是错的说法。
+                // 后面直接给两个数（该做几天 / 做了几天），她自己就能算差多少。
+                lines += '<div class="wk-line wk-need"><span class="wk-ico">🙈</span>漏得最多：<b>' +
+                         (s.worst.icon ? s.worst.icon + ' ' : '') + s.worst.name + '</b> · ' +
+                         '<span class="wk-nw">该做 ' + s.worst.due + ' 天，做了 ' + s.worst.cnt + ' 天</span></div>';
+            }
+            // ☠️ 空周只留一句引导：第一版在「这周还没开始，做一天这里就亮一格」下面
+            //    又跟了一句「做几天，这儿就会告诉你哪件做得最多」，两句都是"去做吧"，
+            //    对着同一件事说两遍（实拍看着像占位符没填完）。
+            if (!s.best && !s.worst && s.checkDays > 0) {
+                lines += '<div class="wk-line">再做几天，这儿就会告诉你哪件做得最多 💪</div>';
+            }
+            const sum = s.dueSum > 0
+                ? '<span class="wk-count">做了 ' + s.doneSum + ' 项 · 该做 ' + s.dueSum + ' 项</span>' : '';
+            area.innerHTML = '<div class="week-card">' +
+                '<div class="wk-head"><span>📅 我的这一周</span>' + sum + '</div>' +
+                '<div class="wk-grid">' + cells + '</div>' +
+                '<div class="wk-plain">' + plain + '</div>' +
+                lines +
+            '</div>';
         }
 
         function renderMedals() {
@@ -8272,22 +8654,30 @@
             let totalDone = 0, totalAll = 0, stars = 0;
             inWeek.forEach(function (h) { totalDone += (h.completed || 0); totalAll += (h.total || 0); stars += (h.stars || 0); });
             const rate = totalAll > 0 ? Math.round(totalDone / totalAll * 100) : 0;
-            // 分类统计
-            const catStat = {};
-            inWeek.forEach(function (h) {
-                (h.tasks || []).forEach(function (t) {
-                    if (!catStat[t.category]) catStat[t.category] = 0;
-                    catStat[t.category]++;
-                });
-            });
-            const sorted = Object.keys(catStat).sort(function (a, b) { return catStat[b] - catStat[a]; });
-            const best = sorted.length ? (CATEGORY_CONFIG[sorted[0]] ? CATEGORY_CONFIG[sorted[0]].label : sorted[0]) : '—';
-            const worst = sorted.length > 1 ? (CATEGORY_CONFIG[sorted[sorted.length - 1]] ? CATEGORY_CONFIG[sorted[sorted.length - 1]].label : sorted[sorted.length - 1]) : '—';
+            // v23：口径从「模块完成次数」改成「单项任务完成天数」（复用 weekKidStats）。
+            // ☠️ 旧口径是错的，别改回去：按模块计次数时，各模块任务条数差 4 倍
+            //    （basics 8 项 / sport 2 项）→ 运动就算天天做也只有 10 次，永远垫底，
+            //    周报会把 **100% 完成**的运动判成「需要加油」。11/30 实测复现：
+            //    sport 5 天全做 → worst 仍是 sport。
+            //    另外 CATEGORY_CONFIG 里没有 v20 的 module 键 → 界面直接显示英文
+            //    "basics"/"sport"，7 岁看不懂。改成单项任务名，两个问题一起解决。
+            const wk = weekKidStats();
+            const bestRow = wk.best ? (wk.best.name + '（' + wk.best.cnt + ' 天）') : '—';
+            const worstRow = wk.worst
+                ? (wk.worst.name + '（该做 ' + wk.worst.due + ' 天，漏了 ' + wk.worst.miss + ' 天）')
+                : '—';
+            const wname = wk.worst ? wk.worst.name : '';
+            // 完成率这一行是**给天姝验收用的**（日完成 ≥70% 的口径），不是给孩子看的，
+            // 所以百分比保留在这张「家长区」报表里，不往「我的这一周」卡片里搬。
             let tip;
-            if (rate >= 90) tip = '\u8fd9\u5468\u8868\u73b0\u975e\u5e38\u4f18\u79c0\uff01\u4fdd\u6301\u4f4f\uff0c\u4f60\u5df2\u7ecf\u517b\u6210\u4e86\u597d\u4e60\u60ef \uD83C\uDF1F';
-            else if (rate >= 70) tip = '\u8fd9\u5468\u5b8c\u6210\u5f97\u4e0d\u9519\uff0c\u518d\u628a\u300c' + worst + '\u300d\u591a\u5173\u6ce8\u4e00\u4e0b\u5c31\u66f4\u597d\u4e86 \uD83D\uDCAA';
-            else if (rate > 0) tip = '\u8fd9\u5468\u6709\u4e9b\u4efb\u52a1\u6f0f\u6389\u4e86\uff0c\u4e0b\u5468\u6211\u4eec\u4e00\u8d77\u52aa\u529b\uff0c\u5148\u653b\u300c' + worst + '\u300d\u5427 \uD83D\uDE4A';
-            else tip = '\u8fd9\u5468\u8fd8\u6ca1\u6709\u8bb0\u5f55\uff0c\u4ece\u4eca\u5929\u5f00\u59cb\u5427 \uD83C\uDF31';
+            if (rate >= 90) tip = '这周表现非常优秀！保持住，你已经养成了好习惯 🌟';
+            else if (rate >= 70) tip = wname
+                ? ('这周完成得不错，再把「' + wname + '」多关注一下就更好了 💪')
+                : '这周完成得不错 💪';
+            else if (rate > 0) tip = wname
+                ? ('这周有些任务漏掉了，下周我们一起努力，先攻「' + wname + '」吧 🙊')
+                : '这周有些任务漏掉了，下周我们一起努力 🙊';
+            else tip = '这周还没有记录，从今天开始吧 🌱';
             // ---- \u65f6\u95f4\u662f\u81ea\u5df1\u7684\uff1a\u628a\u5979\u81ea\u5df1\u7684\u65f6\u95f4\u6570\u636e\u8bf4\u56de\u7ed9\u5979\u542c ----
             let savedMins = 0, savedDays = 0, earliest = null, sumHM = 0, cntHM = 0;
             inWeek.forEach(function (h) {
@@ -8332,8 +8722,8 @@
                 '<div class="report-row"><span>\u4efb\u52a1\u5b8c\u6210\u7387</span><b>' + rate + '%</b></div>' +
                 '<div class="report-row"><span>\u5b8c\u6210\u4efb\u52a1</span><b>' + totalDone + ' \u9879</b></div>' +
                 '<div class="report-row"><span>\u83b7\u5f97\u661f\u661f</span><b>' + stars + ' \u2b50</b></div>' +
-                '<div class="report-row"><span>\u6700\u62ff\u624b\u7684\u4e00\u9879</span><b>' + best + '</b></div>' +
-                '<div class="report-row"><span>\u9700\u8981\u52a0\u6cb9\u7684\u4e00\u9879</span><b>' + worst + '</b></div>' +
+                '<div class="report-row"><span>做得最多的一项</span><b>' + bestRow + '</b></div>' +
+                '<div class="report-row"><span>漏得最多的一项</span><b>' + worstRow + '</b></div>' +
                 (state.pet ? '<div class="report-row"><span>' + state.pet.name + ' \u7b49\u7ea7</span><b>Lv.' + (getPetStage(state.pet.exp || 0) + 1) + ' ' + PET_STAGE_NAME[getPetStage(state.pet.exp || 0)] + '</b></div>' : '') +
                 timeBlock +
                 '<div class="report-tip">' + tip + '</div>';
@@ -8503,6 +8893,11 @@
             const fill = document.getElementById('progressFill');
             fill.style.width = `${percent}%`;
             fill.className = 'progress-fill' + (percent === 100 ? ' complete' : '');
+            // v23（2026-11-30）：一项都没做时，把整根条（含底槽）收起来。
+            //   空的底槽在状态条里就是一整条灰线 —— 读起来像「分隔线」，不像「进度 0」。
+            //   有进度时它自己长出来，那时彩色条本身就是「又推进了一点」的反馈。
+            const pbar = fill.parentElement;
+            if (pbar) pbar.style.display = percent === 0 ? 'none' : '';
 
             // 「接下来做哪个」小提示（v20 改口径，2026-11-27）
             // ☠️ 原来这句是「现在该做的还有 N 项」，N 由 calcPendingDue() **按时段**算。
@@ -10187,6 +10582,7 @@
                 ['renderPoem',    renderPoem],
                 ['renderTasks',   renderTasks],
                 ['renderMomGoal', renderMomGoal],
+                ['renderWeekCard', renderWeekCard],
                 ['renderMedals',  renderMedals],
                 ['renderHistory', renderHistory]
             ];
