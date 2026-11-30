@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0" data-page-node-id="YXlbOTFHU2Nr6SGRQHt7cy">
     <script>
         (function () {
-        var APP_VERSION = '20261130.4';
+        var APP_VERSION = '20261130.5';
             window.APP_VERSION_STR = APP_VERSION;   // 主脚本里做线上版本自检要用
             try {
                 var params = new URLSearchParams(location.search);
@@ -2867,13 +2867,20 @@
            pet=1440 / stats=700 / shop=1440 → 一屏三种宽度、宽窄交替，
            眼睛找不到一条对齐线，所以"乱"。
 
-           ☠️ 为什么是 860：宠物卡的内容（头像 + 名字 + 4 个时段小标 + 成长进度 +
-              今天想吃 + 收藏格）自然宽度就在 800 上下；给到 1100 它右边立刻空出 40%
-              （试过，见 tools/_wide_try.py 的 V3）。860 = 卡片刚好被内容填满。
+           ☠️ 为什么原来是 860、现在改成 1300（2026-11-30 v24）：
+              860 是为了"宠物卡内容刚好填满"。但它和任务网格（1300）不是一条线，
+              而 v23 把任务区从 top=1124 提到 520 之后，**两种宽度第一次同时出现在第一屏** ——
+              天姝连发两张截图问「第一屏为什么左右不一样宽」「这里左右宽度也跟任务栏的不同」。
+              取舍变了：v16 时任务区在第二屏以下（对不齐不刺眼），v23 起它在第一屏正中间。
+              ⇒ 现在**全页一条线 = 1300**（跟 #categoriesContainer 完全一致），
+                 代价是宠物卡/状态条内部会往右空一点，靠内部布局去填（见下方各卡的补充规则）。
+              ⚠️ 别再改回 860：判断依据已从"卡片内容是否填满"变成"全页是否一条对齐线"。
            ☠️ 为什么网格不跟着收：收到 860 还用三列，任务名就开始换行
               （「百词斩（单词小狗）」「53 天天练·数学同步」），4 个分类也被挤到第二行
-              （V2）。所以任务网格保留 1300 / 三列，靠"内容窄版 + 网格宽版"分层，
+              （V2）。所以任务网格保留 1300，靠"内容窄版 + 网格宽版"分层，
               网格在第二屏以下，跟前面对不齐也不刺眼。
+              ↑ ⚠️ 这段是 v16 的旧理由，**v24 起已失效**：网格现在在第一屏，
+                 它必须和其它块同宽，所以"分层"这条路彻底放弃了（全页一条线 1300）。
            ☠️ 所以这里写成**一条选择器清单**：以后新加区块只往这里加一行，
               不用再去改 768 / 1024 两处白名单 —— 那两处各写一遍正是这次漏掉的机制原因。
            ☠️ 手机不受影响（包在 @media min-width:768px 里）：375 下所有区块仍是 335，
@@ -2881,18 +2888,25 @@
            删本块即回滚。 */
         @media (min-width: 768px) {
             .header,
-            #petArea,
+            .hero-row,
             #momGoalArea,
             .stats-row,
             #shopDoor,
             .progress-section,
             #courseSection,
             #streakArea,
-            #poemArea,
             .my-add-row,
             #medalArea,
             #historySection {
-                max-width: 860px;
+                max-width: 1300px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+            /* 任务区 / 底部按钮条（原来在 ≥1400 的单独 media 里写 1300）并进同一条清单：
+               同宽 + 同断点 = 从 768 到大屏始终一条对齐线。 */
+            #categoriesContainer,
+            .actions-bar {
+                max-width: 1300px;
                 margin-left: auto;
                 margin-right: auto;
             }
@@ -3274,7 +3288,7 @@
               · 金币卡 `.stat-card-tap` 的黄边要留着 —— 它是「点这里去花金币」的提示
               · 商店门保留黄底胶囊，不能拍平成白条，否则又变成"像一条分隔线" */
         .status-strip {
-            width: 860px; max-width: 100%;
+            width: 1300px; max-width: 100%;
             margin: 14px auto 0;
             padding: 9px 14px 10px;
             box-sizing: border-box;
@@ -3370,12 +3384,12 @@
            一套规则通吃，不用写 @media（☠️ 不写死列数/宽度＝错误 43）。
            三档用"底色深浅"区分，不只靠颜色：全做完=深绿实心+白✓，
            做了一半=浅绿+绿点，没做=灰+灰点，还没到=虚线空（防止以为"今天已经过了"）。 */
-        /* ☠️ 宽度必须跟勋章卡一致（实测 .medal-card = 860px 居中）：
-           第一次写成通栏时量到 1440px，同一页里就出现第三种密度
-           （状态条/勋章 860、任务区 1300、这张 1440）——「一页不许两种密度」。
-           margin auto 让它和勋章卡左右边界严格对齐（1536 下都是 338~1198）。 */
+        /* ☠️ 宽度必须跟**任务区**一致（v24 起全页一条线 = 1300）：
+           历史：第一次写成通栏量到 1440（第三种密度）；后来收到 860 跟勋章卡对齐，
+           但 v23 把任务区提到第一屏后，860 就变成"上窄下宽"（天姝截图问的正是这个）。
+           现在统一 1300，1536 下左边 118 / 右边 1418，和 #categoriesContainer 逐像素一致。 */
         .week-card { background:#fff;border:2px solid #E3EAF6;border-radius:20px;
-            max-width:860px;margin:18px auto 6px;
+            max-width:1300px;margin:18px auto 6px;
             padding:14px 16px;box-shadow:0 3px 14px rgba(90,120,170,0.10); }
         .wk-head { display:flex;align-items:center;justify-content:space-between;
             gap:10px;flex-wrap:wrap;font-size:15px;font-weight:700;color:#2F6FA8; }
@@ -3420,6 +3434,77 @@
         }
         /* ===== 我的这一周 END ===== */
 
+        /* ===== 打卡记录收进周卡 START（v24 2026-11-30）=====
+           天姝：「打卡记录变成隐藏按钮，放在"我的这一周"板块」
+           原来是页底一整块 262px，天天占地方；现在收进周卡的按钮里，默认不展开。
+           删本块即回滚（DOM 那块要一起挪回去，见 HTML 注释）。 */
+        .week-card .wk-head-right { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+        /* ☠️ 次要按钮不能做成「通栏 + 半透明白底」——那样看着像一条分隔线（错误 68）。
+           这里是胶囊 + 淡蓝底 + 明确边框，和只读徽章 .wk-count 拉开差别（那个是信息，
+           这个是可以点的）。 */
+        .week-card .wk-hist-btn {
+            font-family:inherit; font-size:12px; font-weight:700; line-height:1.5;
+            color:#2F6FA8; background:#DCEBFA; border:1.5px solid #B9D6F0;
+            border-radius:10px; padding:3px 11px; cursor:pointer;
+        }
+        .week-card .wk-hist-btn:hover { background:#CDE2F8; }
+        .week-card .wk-hist-btn:active { transform:translateY(1px); }
+        /* ☠️ 必须用 ID 才能覆盖 .history-section 自己的版心规则（#historySection
+           在「大屏版心统一」清单里是 ID 选择器，特异性比类选择器高）。
+           不覆盖的话，卡里的记录会被限制成 700 居中（1024 断点那条）。 */
+        #weekCardArea .history-section {
+            max-width:none; margin:12px 0 0; padding-top:10px;
+            border-top:1.5px dashed #DCE6F0;
+        }
+        .week-card .history-header { font-size:13px; font-weight:700; color:#5A7896; padding:0 0 6px; }
+        .week-card .history-day {
+            background:#F7FAFC; border:1.5px solid #E9EFF5; box-shadow:none;
+            padding:8px 12px; margin:5px 0;
+        }
+        /* ===== 打卡记录收进周卡 END ===== */
+
+        /* ===== 宠物 + 古诗词两栏 START（v24 2026-11-30）=====
+           天姝：「屏幕分两边，左侧显示宠物，右侧显示今日古诗词」
+           ☠️ 用 grid 不用 flex：两块必须**等高**（stretch 是默认值）。
+              宠物卡 198 / 古诗词卡 209，等高后行高取 209 —— 不等高的话两张卡底边差
+              11px，在一条对齐线旁边特别显眼（这版就是专门在修对齐）。
+           ☠️ 手机（<768）退回单列上下排：375 下两栏各约 160px，
+              宠物立绘 + 4 个按钮、诗句 + 2 个按钮都放不下。
+           ☠️ 里层两块自己不带版心（max-width/margin 归零）：版心由 .hero-row 吃，
+              否则会和「大屏版心统一」清单里的规则互相打架。 */
+        .hero-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin: 14px auto 0;
+            align-items: stretch;
+        }
+        .hero-row > #petArea,
+        .hero-row > #poemArea { margin: 0; max-width: none; min-width: 0; }
+        @media (max-width: 767px) {
+            .hero-row { grid-template-columns: 1fr; gap: 10px; }
+        }
+        /* ===== 宠物 + 古诗词两栏 END ===== */
+
+        /* ===== v24 宠物卡四键在半宽里挤爆 START（2026-11-30）=====
+           ☠️ 这是 v24 两栏**引出来的新问题**，实拍 768 才看见：
+              `.pet-actions` 在 ≥768 是四列等分（v18 定的），当时宠物卡是**通栏**（宽 768+）；
+              v24 把它塞进半宽（768 下只有 ~330px）→ 每格 ~77px，
+              而 `.pet-actions > *` 是 `white-space:nowrap` + `padding:0 10px`
+              → 「换一换装扮」直接溢出格子、压到旁边按钮上。
+           判定阈值：四个标签里最长的是 5 个汉字 ≈ 68px（13px 字号）+ 左右 padding 20 = 88px，
+           4 格 + 3 个 gap(10) = 382px，加上卡片内边距 ≈ 需要列宽 410px
+           → 视口 ≥ 2*410 + 96(版心外边距) + 14(两栏间距) ≈ 930。取 940 留余量。
+           ☠️ 只在 `.hero-row` 里生效：手机（<768）已有自己的 2×2 规则，别双重覆盖。
+           删本块即回滚成"小屏也硬挤四列"。 */
+        @media (min-width: 768px) and (max-width: 939px) {
+            .hero-row > #petArea .pet-actions {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+                gap: 8px;
+            }
+        }
+        /* ===== 宠物卡四键在半宽里挤爆 END ===== */
+
 </style>
     <!-- 云端同步改用 LeanCloud（纯 REST，无需 SDK；配置见下方 LC 对象） -->
 </head>
@@ -3440,8 +3525,16 @@
              renderMotto() 保留成空壳 —— renderAll() 的 try/catch 隔离按名字调用它，
              删名字要连带改隔离测试，而这块现在的正确行为就是「什么都不渲染」。 -->
 
-        <!-- 宠物养成区 -->
-        <div id="petArea"></div>
+        <!-- 宠物养成区 + 今日古诗词：v24（2026-11-30）天姝「屏幕分两边，
+             左侧显示宠物，右侧显示今日古诗词」→ 两栏并排。
+             ⚠️ 古诗词原来在任务区**后面**（v23 挪过去的，理由"209px 挡在任务前面最不值"），
+                现在它不是挡路而是**并到宠物旁边**，用掉的是第一屏右侧原本空着的横向空间，
+                不额外占竖向高度 —— 所以 v23 那条理由不成立了。
+             ⚠️ 两块外面的 .hero-row 才吃版心宽度，里面两块各自 100%（否则会和版心清单打架）。 -->
+        <div class="hero-row">
+            <div id="petArea"></div>
+            <div id="poemArea"></div>
+        </div>
 
         <!-- v15：妈妈奖励（长期目标）—— 放宠物下方，因为她每天必经这里；
              勋章墙在页面最底部，一周可能才看一次，放那儿等于没有拉力 -->
@@ -3518,11 +3611,17 @@
             <div class="my-add-tip">自己定的目标，做起来更有劲 💪</div>
         </div>
 
-        <!-- 每日一句（v23：从状态条上方挪到这里 —— 209px，它挡在任务区前面最不值） -->
-        <div id="poemArea"></div>
+        <!-- 每日一句：v24 已挪到宠物卡右侧（见上方 .hero-row），这里不再有它 -->
 
-        <!-- 我的这一周（v23）：给布丁看的周回顾，常驻在勋章墙上方 -->
-        <div id="weekCardArea"></div>
+        <!-- 我的这一周（v23）：给布丁看的周回顾，常驻在勋章墙上方
+             v24：打卡记录收进这张卡里的隐藏按钮（原来在最底部单独占一整块 262px） -->
+        <div id="weekCardArea">
+            <!-- ☠️ 卡里只有这一个静态子容器。打卡记录**不在这里** ——
+                 v24 第一版把它写成静态 DOM 再 append 进 .week-card，结果下一次
+                 renderWeekCard 重建卡片时把它一起销毁了（点开一次就永久空白，探针抓到的）。
+                 现在记录列表由 renderWeekCard 直接拼进卡片 HTML（单一渲染入口）。 -->
+            <div id="weekCardBody"></div>
+        </div>
 
         <!-- 勋章墙：连续坚持积出来的小勋章 -->
         <div id="medalArea"></div>
@@ -3559,11 +3658,10 @@
             </div>
         </div>
 
-        <!-- 历史记录 -->
-        <div class="history-section" id="historySection" style="display:none;" data-page-node-id="0tkn4LrCzJVYZ9uIx52fIj">
-            <div class="history-header" data-page-node-id="pT191Y92rt5HLw4kw4bGmX">📅 打卡记录</div>
-            <div id="historyList" data-page-node-id="pBRujvHwwtV9A2xKKalgZZ"></div>
-        </div>
+        <!-- 历史记录：v24（2026-11-30）天姝「打卡记录变成隐藏按钮，放在"我的这一周"板块」
+             → 整块 DOM 已挪进 #weekCardArea，由周卡头部的「📖 打卡记录」按钮开合。
+             这里不留任何东西；块内 id（#historySection / #historyList）一个没改，
+             renderHistory 不用改动逻辑，只是显示权交给折叠状态。 -->
     </div>
 
     <!-- ===== 庆祝弹窗 ===== -->
@@ -3978,11 +4076,13 @@
             // ===== ⑤ 运动时刻 =====
             { id:'w_family', name:'\u8FD0\u52A8 30 \u5206\u949F', icon:'\uD83E\uDD38', category:'after', subject:'sport', module:'sport', stars:3, nutri:'energy', days:[6,0], weekendOnly:false },
             { id:'e_move', name:'10 \u5206\u949F\u8F7B\u91CF\u8FD0\u52A8', icon:'\uD83E\uDD38', category:'after', subject:'sport', module:'sport', stars:2, nutri:'energy', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
-            // ===== 生活作息（固定流程，不进模块统计） =====
-            { id:'e_pack', name:'\u6574\u7406\u4E66\u5305', icon:'\uD83C\uDF92', category:'after', subject:'life', module:'routine', stars:1, nutri:'peace', days:[1,2,3,4], startMin:1140, weekendOnly:false },
-            { id:'e_chore', name:'\u548C\u5988\u5988\u4E00\u8D77\u505A\u5BB6\u52A1', icon:'\uD83E\uDDF9', category:'after', subject:'life', module:'routine', stars:3, nutri:'peace', days:[6,0], weekendOnly:false },
-            { id:'n_sleep', name:'21:00 \u524D\u4E0A\u5E8A\u7761\u89C9', icon:'\uD83C\uDF19', category:'night', subject:'life', module:'routine', stars:2, nutri:'peace', weekendOnly:false },
-            { id:'n_eyedrop', name:'\u6EF4\u773C\u836F\u6C34', icon:'\uD83D\uDCA7', category:'night', subject:'life', module:'routine', stars:1, nutri:'peace', weekendOnly:false }
+            // ===== ⑥ 生活作息（固定流程，不进模块统计）=====
+            // ☠️ v24（2026-11-30）天姝：「生活作息去掉」→ 整块下线，4 项任务全删：
+            //    e_pack 整理书包 / e_chore 和妈妈一起做家务 / n_sleep 21:00 上床睡觉 / n_eyedrop 滴眼药水
+            //    ⚠️ 删任务**必须同时做四件事**，少一件就复活或数据错：
+            //      ① data/tasks.json 删（权威）② 这里删（兜底）③ TASK_RETIRED 加 id（防老 patch push 回来）
+            //      ④ TASK_PATCH_VER +1（让已装设备重跑一遍 patch 再被黑名单抹掉）
+            //    副作用（已知、已接受）：pack10「整理小能手」/ chore「家务小帮手」两枚勋章判据失效。
         ];
 
         let DEFAULT_SHOP = [
@@ -4045,14 +4145,18 @@
             sport:    { label:'\uD83C\uDFC3 运动时间' },
             reading:  { label:'\uD83D\uDCD6 阅读训练' },
             stretch:  { label:'\uD83D\uDE80 拔高板块' },
-            routine:  { label:'\uD83E\uDDF8 生活作息' },
+            // v24：routine（生活作息）已下线，这一项**必须一起删** —— 详见 MODULE_ORDER 的注释。
         };
         // 渲染顺序 = **天姝 2026-11-27 亲自排的**，别按"重要性"自己调：
         //   ① 校内作业 ② 基本功巩固 ③ 运动时间 ④ 阅读训练 ⑤ 拔高板块
         //   运动排在阅读之前是有意的 —— 放学后先动一动再坐下读书，是这个年龄的实际节奏。
-        const MODULE_ORDER = ['homework', 'basics', 'sport', 'reading', 'stretch', 'routine'];
+        // ☠️ v24（2026-11-30）删掉第 6 项 'routine'（生活作息）：天姝说整块去掉。
+        //    排序表里没有的 module 不会渲染 —— 所以 MODULE_CONFIG.routine 也必须删，
+        //    否则兜底逻辑还会把未知任务判成 routine → 静默不显示。
+        const MODULE_ORDER = ['homework', 'basics', 'sport', 'reading', 'stretch'];
         // 达标线之内的模块：这三块做完 = 今天够了（天姝 2026-11-27 定：作业 + 基本功 + 阅读）
-        // ⚠️ 拔高/运动/生活作息 **不进分母** —— 它们做不完不该让"今天没做到"。
+        // ⚠️ 拔高/运动 **不进分母** —— 它们做不完不该让"今天没做到"。
+        //    （v24：生活作息整块下线，这个说法里不再有它）
         const CORE_MODULES = ['homework', 'basics', 'reading'];
         // ☠️ v20 起**没有 MODULE_GROUPED_CATS 了**：时段（morning/after/night）已退出渲染，
         //    模块不再是"段内的二级分组"，而是一级且唯一的分组维度。
@@ -5209,7 +5313,11 @@
             const warnPool = [];
             if (hasPendingTask('m_milk'))  warnPool.push('warn_calcium');    // 「牛奶还没喝完…」
             if (hasPendingReading())       warnPool.push('warn_wisdom');     // 「想听你讲一个故事给我听！」
-            if (hasPendingTask('n_sleep')) warnPool.push('warn_peace');      // 「早点洗漱，我们一起安心睡觉！」
+            // ☠️ v24：原来这里有一条 `hasPendingTask('n_sleep') → warn_peace`
+            //    （「早点洗漱，我们一起安心睡觉！」）。「21:00 前上床睡觉」随生活作息下线后，
+            //    这条判据永远为假。**故意不改成按营养维判定**：peace 维现在只剩
+            //    「其他校内作业」，拿它去说"早点洗漱睡觉"会把两件不相干的事绑在一起。
+            //    台词与 mp3（warn_peace）保留 —— 没有消费者不花任何代价，删了反而要动数据。
             if (hasPendingNutri('energy')) warnPool.push('warn_energy');     // 「我们出去动一动好不好？」——该维只有运动类
 
             const kinds = [];
@@ -6095,7 +6203,7 @@
         }
 
         // 一次性任务参数校准（ensureValidState 里调用，只跑一遍）
-        const TASK_PATCH_VER = 10;   // v20（2026-11-27）：任务库整份重排 + 末尾 taskCanon 口径校正
+        const TASK_PATCH_VER = 11;   // v24（2026-11-30）：生活作息下线（4 项）+ 黑名单兜底
         function applyTaskPatches() {
             if ((state.taskPatchVer || 0) >= TASK_PATCH_VER) return;
             if (!Array.isArray(state.tasks)) state.tasks = [];
@@ -6399,7 +6507,9 @@
             // 所以清理必须放在 patch 的**最后**：不管前面哪一版把它加回来，这里一律抹掉。
             // ⚠️ 以后每删一个任务，都要把 id 加进这张表 —— 否则它会借 patch 复活。
             const TASK_RETIRED = ['e_engread', 'm_break', 'm_milk', 'm_egg',
-                                  'a_dictation', 'a_en_dict', 'e_read_wk', 'a_abc', 'w_weiyang0'];
+                                  'a_dictation', 'a_en_dict', 'e_read_wk', 'a_abc', 'w_weiyang0',
+                                  // v24（2026-11-30）生活作息整块下线
+                                  'e_pack', 'e_chore', 'n_sleep', 'n_eyedrop'];
             state.tasks = (state.tasks || []).filter(function (x) {
                 return x && TASK_RETIRED.indexOf(x.id) < 0;
             });
@@ -7609,6 +7719,9 @@
             { id:'chinese6',   name:'语文小秀才', icon:'✏️', need:6,  mode:'total', rep:2,
               desc:'一共做到 6 天，语文里任意一项',
               check:function(ids){ return !!(ids['e_words'] || ids['e_cn_review'] || ids['e_cn_dict'] || ids['w_cn_unit'] || ids['w_cn_chart']); } },
+            // ☠️ v24（2026-11-30）：判据任务 e_pack 已随「生活作息」整块下线 →
+            //    这枚**永远拿不到新的**。故意留着不删：已经得过的那枚还在她墙上，
+            //    删勋章会把奖杯抹掉（同样的处理见错误 68 那条 milk3/fast5）。
             { id:'pack10',     name:'整理小能手', icon:'🎒', need:10, mode:'total', rep:2,
               desc:'一共做到 10 天，自己整理书包',
               check:function(ids){ return !!ids['e_pack']; } },
@@ -7636,9 +7749,11 @@
             // ===== 2026-10-28 v10：家务勋章 =====
             // 门槛按"只在周末出现"定：一周最多 2 天（周六日）→ 攒 2 天 = 一到两周可达。
             // rep:1 = 之后每达标一个自然周（周末做过 1 天）就能再得一枚。
-            { id:'chore',      name:'家务小帮手', icon:'\uD83E\uDDF9', need:2, mode:'total', rep:1,
-              desc:'一共做到 2 天，和妈妈一起做家务',
-              check:function(ids){ return !!ids['e_chore']; } },
+            // ☠️ v24：判据任务 e_chore 已随「生活作息」下线 → 同样只保留已得的那枚。
+            // ☠️ v24：「家务小帮手 chore」**删掉了**（不是留着变灰）。
+            //    判据任务 e_chore 随生活作息下线，而这枚**从未获得过**（云端 medals 里没有它）——
+            //    留着就是墙上永久一块灰格，写着"还差 2 天"而她永远做不到。7 岁会盯着这个数字。
+            //    对比：sleep5 / pack10 判据同样失效，但它们**已经得到**，删掉等于抹掉奖杯 → 保留。
 
             // ===== 2026-10-29 v13：天姝点名要的 4 枚 =====
             // ☠️ 门槛按**任务的设计意图**定，不按她当前的完成率定。
@@ -7650,9 +7765,7 @@
             { id:'talk8',    name:'说题小达人', icon:'\uD83D\uDDD7\uFE0F', need:8, mode:'total', rep:3,
               desc:'一共做到 8 天，把当天的数学例题讲给我听',
               check:function(ids){ return !!ids['e_math_talk']; } },
-            { id:'eye7',     name:'护眼小达人', icon:'\uD83D\uDC40', need:7, mode:'total', rep:4,
-              desc:'一共做到 7 天，记得滴眼药水',
-              check:function(ids){ return !!ids['n_eyedrop']; } },
+            // ☠️ v24：「护眼小达人 eye7」同样删掉 —— 判据 n_eyedrop 已下线且从未获得过。
             { id:'morning7', name:'晨读小百灵', icon:'\uD83D\uDC26', need:7, mode:'total', rep:4,
               desc:'一共做到 7 天，早上开口读英语',
               check:function(ids){ return !!ids['m_enread']; } },
@@ -8440,6 +8553,8 @@
         function renderWeekCard() {
             const area = document.getElementById('weekCardArea');
             if (!area) return;
+            // v24：写静态子容器，别写 area 本身 —— 否则会把 #historySection 一起冲掉
+            const body = document.getElementById('weekCardBody') || area;
             const s = weekKidStats();
             const WD = ['日', '一', '二', '三', '四', '五', '六'];
             let cells = s.cells.map(function (c) {
@@ -8478,11 +8593,27 @@
             }
             const sum = s.dueSum > 0
                 ? '<span class="wk-count">做了 ' + s.doneSum + ' 项 · 该做 ' + s.dueSum + ' 项</span>' : '';
-            area.innerHTML = '<div class="week-card">' +
-                '<div class="wk-head"><span>📅 我的这一周</span>' + sum + '</div>' +
+            // v24：打卡记录收成这张卡里的隐藏按钮（天姝：「打卡记录变成隐藏按钮，
+            //   放在"我的这一周"板块」）。原来它是最底部一整块 262px，天天占地方。
+            //   ☠️ 按钮**恒渲染**（哪怕还没有记录）：位置固定，孩子才找得到；
+            //      没记录时点开是空的，比"按钮一会儿有一会儿没有"更不困惑。
+            const histBtn = '<button class="wk-hist-btn" id="wkHistBtn" onclick="toggleHistory()">' +
+                            (_historyOpen ? '收起记录 ↑' : '📖 打卡记录') + '</button>';
+            // v24：打卡记录跟卡片走**同一次 innerHTML** —— 只有展开且有记录时才拼进去。
+            //   ☠️ 不能"先渲染卡片、再把记录 append 进去"：下一次 renderWeekCard 重建
+            //      .week-card 时会把 append 进去的节点一起销毁（点开一次就永久空白的真凶）。
+            const hist = (_historyOpen && (state.history || []).length > 0)
+                ? '<div class="history-section" id="historySection">' +
+                      '<div class="history-header">最近 7 天</div>' +
+                      '<div id="historyList">' + historyRowsHTML() + '</div>' +
+                  '</div>'
+                : '';
+            body.innerHTML = '<div class="week-card">' +
+                '<div class="wk-head"><span>📅 我的这一周</span>' +
+                '<span class="wk-head-right">' + sum + histBtn + '</span></div>' +
                 '<div class="wk-grid">' + cells + '</div>' +
                 '<div class="wk-plain">' + plain + '</div>' +
-                lines +
+                lines + hist +
             '</div>';
         }
 
@@ -8916,7 +9047,8 @@
                     let firstMk = '';
                     for (const mk of MODULE_ORDER) {
                         if (allPending.some(function (t) {
-                            return (MODULE_CONFIG[t.module] ? t.module : 'routine') === mk;
+                            // v24：兜底从 'routine' 改成 'basics'（routine 已下线，再兜底到它就会静默不显示）
+                            return (MODULE_CONFIG[t.module] ? t.module : 'basics') === mk;
                         })) { firstMk = mk; break; }
                     }
                     // 去掉 label 开头的 emoji，句子里要的是纯文字
@@ -9401,7 +9533,7 @@
 
             for (const task of state.tasks) {
                 if (!taskActiveToday(task)) continue;
-                const mk = MODULE_CONFIG[task.module] ? task.module : 'routine';
+                const mk = MODULE_CONFIG[task.module] ? task.module : 'basics';   // v24：兜底改 basics
                 totalByModule[mk] = (totalByModule[mk] || 0) + 1;
                 if (state.todayChecks[task.id]) {
                     completedTasks.push(task);
@@ -9505,25 +9637,43 @@
         }
 
         // ========== 渲染历史 ==========
-        function renderHistory() {
-            const section = document.getElementById('historySection');
-            const list = document.getElementById('historyList');
-            
-            if (state.history.length === 0) {
-                section.style.display = 'none';
-                return;
-            }
-            section.style.display = 'block';
+        // ===== v24：打卡记录折叠（挪进「我的这一周」卡片里）=====
+        // ☠️ 折叠状态**只活当前会话**：不进 state / 不落 localStorage / 不记 DOM。
+        //    这是本项目的老规矩（临时 UI 状态存模块级 let）—— 记进 state 会跟着云端同步，
+        //    一台设备展开会让另一台也展开；记 DOM 会在 renderAll 覆盖后丢。
+        let _historyOpen = false;
 
+        // 记录列表 HTML —— 由 renderWeekCard 直接拼进卡片。
+        // ☠️ 为什么不让它自己写 DOM：第一版是「静态 #historySection + append 进 .week-card」，
+        //    下一次 renderWeekCard 重建卡片时把它一起销毁了（点开一次就永久空白，探针抓到）。
+        //    单一渲染入口 = 只有 renderWeekCard 决定这块长什么样，不存在"谁覆盖谁"。
+        function historyRowsHTML() {
             let html = '';
-            for (const day of state.history.slice(0, 7)) {
-                html += `<div class="history-day">
-                    <span class="history-date">${formatDateCN(day.date)}</span>
-                    <span class="history-checks">✅ ${day.completed}/${day.total}</span>
-                    <span class="history-stars">⭐${day.stars}</span>
-                </div>`;
-            }
-            list.innerHTML = html;
+            (state.history || []).slice(0, 7).forEach(function (day) {
+                // ⚠️ 三个数都过一遍 Number()||0：老版本写的记录万一缺字段，
+                //    孩子看到的是「undefined/undefined」而不是"这天做了几项"（实拍踩过）。
+                const done = Number(day.completed) || 0;
+                const tot = Number(day.total) || 0;
+                const st = Number(day.stars) || 0;
+                html += '<div class="history-day">' +
+                    '<span class="history-date">' + formatDateCN(day.date) + '</span>' +
+                    '<span class="history-checks">✅ ' + done + '/' + tot + '</span>' +
+                    '<span class="history-stars">⭐' + st + '</span>' +
+                '</div>';
+            });
+            return html;
+        }
+
+        function toggleHistory() {
+            _historyOpen = !_historyOpen;
+            renderWeekCard();       // 显示与否由周卡渲染决定（不再单独控 display）
+            playSound('tap');
+        }
+
+        // ☠️ renderHistory 现在只是 renderWeekCard 的别名：记录列表已是周卡的一部分。
+        //    保留函数名是因为 renderAll() 按名字逐个 try/catch 调用（删名字要连带改隔离测试）。
+        function renderHistory() {
+            renderWeekCard();
         }
 
         // ========== 打卡日历 ==========
@@ -11131,7 +11281,7 @@
         //    2026-10-28 bump：data/medals.json 14 → 15 条（v12 加「课程收藏家」course12；
         //    同时改 coursefull 的判定口径 —— 口径是函数在 HTML 里，但 medal 条目在外置，
         //    两边必须一起动，否则远端会把这个 id 过滤掉）。⚠️ 最终列表 = 外置 JSON 的 id 集合。
-        const STATIC_DATA_VER = '20261130.1';
+        const STATIC_DATA_VER = '20261130.5';
         const STATIC_FILES = {
             tasks:     'data/tasks.json',
             shop:      'data/shop.json',
