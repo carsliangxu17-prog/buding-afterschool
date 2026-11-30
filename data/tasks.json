@@ -257,61 +257,6 @@
     "module": "sport"
   },
   {
-    "id": "e_pack",
-    "name": "整理书包",
-    "icon": "🎒",
-    "category": "after",
-    "subject": "life",
-    "stars": 1,
-    "nutri": "peace",
-    "days": [
-      1,
-      2,
-      3,
-      4
-    ],
-    "startMin": 1140,
-    "weekendOnly": false,
-    "module": "routine"
-  },
-  {
-    "id": "e_chore",
-    "name": "和妈妈一起做家务",
-    "icon": "🧹",
-    "category": "after",
-    "subject": "life",
-    "stars": 3,
-    "nutri": "peace",
-    "days": [
-      6,
-      0
-    ],
-    "weekendOnly": false,
-    "module": "routine"
-  },
-  {
-    "id": "n_sleep",
-    "name": "21:00 前上床睡觉",
-    "icon": "🌙",
-    "category": "night",
-    "subject": "life",
-    "stars": 2,
-    "nutri": "peace",
-    "weekendOnly": false,
-    "module": "routine"
-  },
-  {
-    "id": "n_eyedrop",
-    "name": "滴眼药水",
-    "icon": "💧",
-    "category": "night",
-    "subject": "life",
-    "stars": 1,
-    "nutri": "peace",
-    "weekendOnly": false,
-    "module": "routine"
-  },
-  {
     "id": "e_math_hw",
     "name": "数学校内作业",
     "icon": "📐",
