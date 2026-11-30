@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0" data-page-node-id="YXlbOTFHU2Nr6SGRQHt7cy">
     <script>
         (function () {
-        var APP_VERSION = '20261130.5';
+        var APP_VERSION = '20261130.6';
             window.APP_VERSION_STR = APP_VERSION;   // 主脚本里做线上版本自检要用
             try {
                 var params = new URLSearchParams(location.search);
@@ -3505,6 +3505,27 @@
         }
         /* ===== 宠物卡四键在半宽里挤爆 END ===== */
 
+        /* ===== 勋章休眠（v25，2026-11-30）START =====
+           天姝：「一段时间不打卡该项内容，就会掉勋章」→ 7 天没做该项 → 变灰休眠。
+           ☠️ 只做**视觉**降级，绝不 display:none：
+              · 消失 = "我的东西被偷了"（7 岁理解不了"暂时收走"）
+              · 灰着 = 看得见我丢过什么、也看得见怎么拿回来（格子里写着「N 天没做了」）
+           ☠️ 不动 .medal-cell.got 的既有规则，只在其上叠加（删本块即回滚成"永不掉"）。 */
+        .medal-cell.dormant {
+            filter: grayscale(1);
+            opacity: .62;
+            box-shadow: inset 0 0 0 1.5px #D6DEE7;   /* 虚线感用内阴影，别动 border（会改盒模型） */
+        }
+        .medal-cell.dormant .medal-prog {
+            color: #8A97A6;
+            font-weight: 600;
+        }
+        /* 灰格里不再放"×N"和本周点阵 —— 灰底上挂个 ×7 自相矛盾 */
+        .medal-cell.dormant .medal-rep,
+        .medal-cell.dormant .medal-dots,
+        .medal-cell.dormant .medal-fresh-tag { display: none !important; }
+        /* ===== 勋章休眠 END ===== */
+
 </style>
     <!-- 云端同步改用 LeanCloud（纯 REST，无需 SDK；配置见下方 LC 对象） -->
 </head>
@@ -4056,7 +4077,11 @@
             { id:'e_other_hw', name:'\u5176\u4ED6\u6821\u5185\u4F5C\u4E1A', icon:'\uD83D\uDCCB', category:'after', subject:'mixed', module:'homework', stars:2, nutri:'peace', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
             // ===== ② 基本功练习（每天练的那几样） =====
             { id:'m_listen', name:'\u82F1\u8BED\u718F\u542C 30 \u5206\u949F', icon:'\uD83C\uDFA7', category:'morning', subject:'english', module:'basics', stars:1, nutri:'wisdom', weekendOnly:false },
-            { id:'m_enread', name:'\u65E9\u4E0A\u8BFB\u4E24\u53E5\u82F1\u8BED', icon:'\uD83D\uDD24', category:'morning', subject:'english', module:'basics', stars:2, nutri:'wisdom', weekendOnly:false },
+            // ☠️ v25（2026-11-30）删「早上读两句英语」m_enread：
+            //    天姝「基本功巩固里面，删掉早上读两句英语，因为早上目前的任务是认生字」。
+            //    云端实况（_diag_morning7.py）：45 天里只做过 4 天，最后一天 10-30，整月没动。
+            //    删任务的四件事：① data/tasks.json 已删 ② 这里删 ③ TASK_RETIRED 加 id
+            //    ④ TASK_PATCH_VER 11→12。少一件它就会借老 patch 复活。
             { id:'e_words', name:'\u8BA4\u4E00\u8BA4\u4ECA\u5929\u7684\u751F\u5B57', icon:'\u270F\uFE0F', category:'after', subject:'chinese', module:'basics', stars:1, nutri:'wisdom', days:[1,2,3,4], startMin:1140, weekendOnly:false },
             { id:'e_cn_dict', name:'\u5BB6\u957F\u542C\u5199\u5B57\u8BCD', icon:'\u270D\uFE0F', category:'after', subject:'chinese', module:'basics', stars:3, nutri:'wisdom', startMin:1140, weekendOnly:false },
             { id:'w_cn_chart', name:'\u672C\u5468\u65B0\u751F\u5B57\u6302\u56FE\u590D\u4E60', icon:'\uD83D\uDDBC\uFE0F', category:'after', subject:'chinese', module:'basics', stars:3, nutri:'wisdom', days:[6], weekendOnly:false },
@@ -4776,7 +4801,9 @@
             //    台词表里留着已删 id 是**死条目**：永远不命中，还会让
             //    `_verify_petline_match.js` 的「台词↔任务」一致性检查报警。
             //    守门断言就靠这条报警活着，别嫌它吵 —— 删任务时它替你拦下过一次。
-            m_enread:  ['task_wisdom1'],
+            // ☠️ v25（2026-11-30）：m_enread 已删 → 它的台词条目也删掉。
+            //    台词表里留已删 id 是**死条目**：永远不命中，还会让
+            //    `_verify_petline_match.js` 的「台词↔任务」一致性检查报警。
             e_read:    ['task_wisdom1'], a_weiyang: ['task_wisdom1'],
             w_weiyang6:['task_wisdom1'],
             // 2026-10-26：a_sport（户外运动）已从任务库删除，周末运动改用 w_family ——
@@ -6203,7 +6230,7 @@
         }
 
         // 一次性任务参数校准（ensureValidState 里调用，只跑一遍）
-        const TASK_PATCH_VER = 11;   // v24（2026-11-30）：生活作息下线（4 项）+ 黑名单兜底
+        const TASK_PATCH_VER = 12;   // v25（2026-11-30）：删「早上读两句英语」m_enread
         function applyTaskPatches() {
             if ((state.taskPatchVer || 0) >= TASK_PATCH_VER) return;
             if (!Array.isArray(state.tasks)) state.tasks = [];
@@ -6509,7 +6536,9 @@
             const TASK_RETIRED = ['e_engread', 'm_break', 'm_milk', 'm_egg',
                                   'a_dictation', 'a_en_dict', 'e_read_wk', 'a_abc', 'w_weiyang0',
                                   // v24（2026-11-30）生活作息整块下线
-                                  'e_pack', 'e_chore', 'n_sleep', 'n_eyedrop'];
+                                  'e_pack', 'e_chore', 'n_sleep', 'n_eyedrop',
+                                  // v25（2026-11-30）早上改认生字，英语晨读下线
+                                  'm_enread'];
             state.tasks = (state.tasks || []).filter(function (x) {
                 return x && TASK_RETIRED.indexOf(x.id) < 0;
             });
@@ -6723,6 +6752,21 @@
                 if (pe > state.maxExp) state.maxExp = pe;
                 // 已养的伙伴自动点亮图鉴
                 if (state.pet.kind && state.petBook.indexOf(state.pet.kind) < 0) state.petBook.push(state.pet.kind);
+            }
+            // ===== v25（2026-11-30）清掉已下线勋章的 orphan id =====
+            // ☠️ 为什么非清不可：`state.medals` 里留着 milk3/fast5/sleep5/pack10/morning7/chore/eye7
+            //    这些定义已删的 id，会让 `state.medals.length` **虚高**，
+            //    而两处判据都读它：
+            //      · 宠物成就「勋章收藏家」= medals.length >= 3
+            //      · 称号「坚持之星」    = titleHave() 走 total 分支 = medals.length
+            //    → 不清就等于把这两项白推过去。
+            // ⚠️ 这**不是**"掉勋章"（掉勋章绝不动 state.medals，见 MEDAL_DORMANT 注释②），
+            //    而是"勋章定义已经不存在了"的收尾清理。
+            if (Array.isArray(state.medals) && MEDALS && MEDALS.length) {
+                const aliveM = MEDALS.map(function (m) { return m.id; });
+                state.medals = state.medals.filter(function (id) {
+                    return aliveM.indexOf(id) >= 0;
+                });
             }
         }
 
@@ -7002,7 +7046,8 @@
         // 2026-10-26：m_read_cn（语文朗读·金波四季美文）已删，从判定表里移除
         // 2026-11-27：清掉已删的阅读 id（e_engread / e_read_wk / a_abc / w_weiyang0）——
         //   和 TASK_LINE 必须**同源**，否则"还有阅读没做"的提醒会说出一件不存在的事。
-        const READING_IDS = ['m_enread', 'e_read', 'a_weiyang', 'w_weiyang6'];
+        // ☠️ v25（2026-11-30）：m_enread 已删，从清单里移除（留着就是死条目）。
+        const READING_IDS = ['e_read', 'a_weiyang', 'w_weiyang6'];
         function hasPendingTask(id) {
             return calcTodayPending().some(function (t) { return t.id === id; });
         }
@@ -7686,10 +7731,16 @@
         //    而"每天都要做"的引导已经由宠物愿望/每日金币/全勤王承担，不必让勋章兼职。
         const MEDAL_COINS = 10;   // 每得一枚勋章奖励的金币（2026-10-27 v9）
         let MEDALS = [
-            { id:'milk3',  name:'牛奶勋章',   icon:'\uD83E\uDD5B', need:3, mode:'streak', rep:2, desc:'连着 3 天把牛奶喝光光',
-              check:function(ids){ return !!(ids['m_milk'] && ids['m_milk'].flag !== 'leftover'); } },
-            { id:'fast5',  name:'闪电早餐',   icon:'\u26A1',      need:5, mode:'total', rep:3,  desc:'一共做到 5 天，早餐都在 15 分钟内吃完',
-              check:function(ids){ return !!(ids['m_break'] && ids['m_break'].flag === 'ok'); } },
+            // ☠️ v25（2026-11-30）天姝：「勋章里面根据任务的变化可以取消一些勋章，比如牛奶、闪电早餐等」。
+            //    这里一次删掉 4 枚**判据任务早已不在任务库**的勋章（全都已获得、靠历史数据亮着）：
+            //      milk3 牛奶勋章   ← m_milk    （早餐三项已删）
+            //      fast5 闪电早餐   ← m_break   （已删）
+            //      sleep5 早睡星人  ← n_sleep   （v24 删）
+            //      pack10 整理小能手 ← e_pack    （v24 删）
+            //    ⚠️ 前两版的原则是「已获得就留（删=抹掉奖杯）」，这次天姝明确要求退休 ——
+            //       理由是行为已经取消，奖杯挂着说的是一件爸妈不让她做的事。
+            //    ⚠️ 连带必须一起改：`state.medals` 里的 orphan id 要清（否则 medals.length 虚高，
+            //       把「坚持之星」和「勋章收藏家」白推过去），称号 t_life / t_early 也归零要删。
             { id:'read5',  name:'小书虫',     icon:'\uD83D\uDC1B', need:5, mode:'streak', rep:2, desc:'连着 5 天读书',
               check:function(ids){ return !!(ids['e_read'] || ids['e_read_wk'] || ids['m_enread']); } },
             // 2026-10-26：工作日不再有运动任务，运动只剩周末的「运动 30 分钟」(w_family)。
@@ -7698,8 +7749,6 @@
               check:function(ids){ return !!ids['w_family']; } },
             { id:'eng5',   name:'英语小达人', icon:'\uD83E\uDD9C', need:5, mode:'streak', rep:3, desc:'连着 5 天学英语',
               check:function(ids){ return !!(ids['a_abc'] || ids['a_weiyang'] || ids['e_engread'] || ids['m_listen'] || ids['m_enread']); } },
-            { id:'sleep5', name:'早睡星人',   icon:'\uD83C\uDF19', need:5, mode:'total', rep:1,  desc:'一共做到 5 天，21 点前上床',
-              check:function(ids){ return !!ids['n_sleep']; } },
             { id:'all7',   name:'全勤王',     icon:'\uD83D\uDC51', need:7, mode:'streak', rep:4, desc:'连着 7 天至少完成 1 项',
               check:function(ids){ return Object.keys(ids).length > 0; } },
             // ===== 2026-10-27 v9：勋章 7 → 14 枚 =====
@@ -7719,12 +7768,9 @@
             { id:'chinese6',   name:'语文小秀才', icon:'✏️', need:6,  mode:'total', rep:2,
               desc:'一共做到 6 天，语文里任意一项',
               check:function(ids){ return !!(ids['e_words'] || ids['e_cn_review'] || ids['e_cn_dict'] || ids['w_cn_unit'] || ids['w_cn_chart']); } },
-            // ☠️ v24（2026-11-30）：判据任务 e_pack 已随「生活作息」整块下线 →
-            //    这枚**永远拿不到新的**。故意留着不删：已经得过的那枚还在她墙上，
-            //    删勋章会把奖杯抹掉（同样的处理见错误 68 那条 milk3/fast5）。
-            { id:'pack10',     name:'整理小能手', icon:'🎒', need:10, mode:'total', rep:2,
-              desc:'一共做到 10 天，自己整理书包',
-              check:function(ids){ return !!ids['e_pack']; } },
+            // ☠️ v25（2026-11-30）：pack10「整理小能手」已删（判据 e_pack 随生活作息下线）。
+            //    v24 的判断是「已获得就留着，删了＝抹掉奖杯」；天姝这次明确让这类退休 ——
+            //    奖杯留着的实际效果是让她盯着一件爸妈已经不让她做的事。
             { id:'listen15',   name:'英语聆听家', icon:'🎧', need:15, mode:'total', rep:3,
               desc:'一共做到 15 天，每天听英语 30 分钟',
               check:function(ids){ return !!ids['m_listen']; } },
@@ -7766,9 +7812,12 @@
               desc:'一共做到 8 天，把当天的数学例题讲给我听',
               check:function(ids){ return !!ids['e_math_talk']; } },
             // ☠️ v24：「护眼小达人 eye7」同样删掉 —— 判据 n_eyedrop 已下线且从未获得过。
-            { id:'morning7', name:'晨读小百灵', icon:'\uD83D\uDC26', need:7, mode:'total', rep:4,
-              desc:'一共做到 7 天，早上开口读英语',
-              check:function(ids){ return !!ids['m_enread']; } },
+            // ☠️ v25（2026-11-30）：「晨读小百灵 morning7」整条删。
+            //    唯一判据就是 m_enread（天姝要求删掉的「早上读两句英语」）。
+            //    云端实况：只攒到 4/7（10-20 / 10-21 / 10-25 / 10-30），最后一天整月前。
+            //    任务一删 → 判据永不成立 → 墙上留一块永久灰格写着「还差 3 天」，她永远做不到。
+            //    ⚠️ 曾考虑把判据改到 m_listen（英语熏听，28 天）：那会凭空点亮首枚 + 5 枚重复枚，
+            //       白送 6 枚勋章、把激励的稀缺性一次性打掉 —— 所以是删，不是换判据。
             { id:'write6',   name:'默写小能手', icon:'\u270D\uFE0F', need:6, mode:'total', rep:3,
               desc:'一共做到 6 天，语文当日字词默写',
               check:function(ids){ return !!ids['e_cn_dict']; } },
@@ -7820,6 +7869,56 @@
                 if (ids && checkFn(ids)) n++;
             }
             return n;
+        }
+        // ===== 勋章休眠（v25，2026-11-30）=====
+        // 天姝：「我希望增加一个机制，就是一段时间不打卡该项内容，就会掉勋章」
+        //   → 定：**7 天**没做该项 → **变灰休眠**（不是消失，看得到也拿得回来）。
+        // ☠️ 四条硬约束（要改先想清楚）：
+        //   ① **不追溯历史**：起算点 = MEDAL_DORMANT_FROM。
+        //      拿真数据预演过（_preview_dormant.js）：按历史追溯，上线当晚 11 枚里
+        //      **9 枚会立刻灰掉**（数学 29 天没做、语文 16 天没做……），
+        //      那等于一次收走 9 个奖杯，跟"金币被退回"是同一类事故。
+        //   ② 休眠**只改渲染，绝不动 state.medals**：
+        //      id 留着 → 当天做到就自动复活，而且**不会重复发币**
+        //      （checkMedals 里 `state.medals.indexOf(m.id) >= 0 → return` 天然挡住）。
+        //      ☠️ 千万不要用"删 id"来实现掉勋章 —— 那样复活时会再发一次 10 币。
+        //   ③ 休眠**不影响称号**：称号是"一次性里程碑，解锁后不降级"（见 TITLES 注释）。
+        //   ④ 只对**已获得**的生效：没得过的本来就是灰格，谈不上"掉"。
+        const MEDAL_DORMANT_DAYS = 7;
+        const MEDAL_DORMANT_FROM = '2026-11-30';   // ☠️ 上线日，别改；改了等于追溯历史
+
+        // 距「最近一次做到这件事」几天。最多往回找 60 天（够判断"很久没做"）。
+        function medalIdleDays(m) {
+            const d = new Date(state.todayDate);
+            for (let i = 0; i <= 60; i++) {
+                const ids = dayFlags(fmtDate(d));
+                if (ids) {
+                    let okDay = false;
+                    try { okDay = !!m.check(ids); } catch (e) { okDay = false; }
+                    if (okDay) return i;
+                }
+                d.setDate(d.getDate() - 1);
+            }
+            return 61;
+        }
+        // 一次算好整面墙的休眠态（renderMedals 每帧都要用，逐枚现算会卡）
+        function medalDormantMap() {
+            const out = {};
+            const today = new Date(state.todayDate + 'T00:00:00');
+            const from = new Date(MEDAL_DORMANT_FROM + 'T00:00:00');
+            const elapsed = Math.round((today - from) / 86400000);
+            const got = state.medals || [];
+            MEDALS.forEach(function (m) {
+                const has = got.indexOf(m.id) >= 0;
+                // ☠️ 起算点之后不满 7 天 → 一律不休眠（不追溯）
+                if (!has || elapsed <= MEDAL_DORMANT_DAYS) {
+                    out[m.id] = { dormant: false, idle: 0 };
+                    return;
+                }
+                const idle = medalIdleDays(m);
+                out[m.id] = { dormant: idle > MEDAL_DORMANT_DAYS, idle: idle };
+            });
+            return out;
         }
         // ===== 可累计勋章（2026-10-28 v10）=====
         // 天姝要「同一枚勋章可以反复获得」：每达标一个自然周，就再得一枚。
@@ -7979,13 +8078,11 @@
             { id: 't_read',  icon: '\uD83D\uDCDA', name: '\u9605\u8bfb\u5c0f\u884c\u5bb6', from: ['read5', 'listen15'],             need: 9 },
             { id: 't_math',  icon: '\uD83E\uDDEE', name: '\u6570\u5b66\u5c0f\u535a\u58eb', from: ['math10', 'calc12', 'talk8'],      need: 7 },
             { id: 't_cn',    icon: '\uD83D\uDCD6', name: '\u8ba4\u5b57\u9ad8\u624b',       from: ['chinese6', 'words10', 'write6'],  need: 4 },
-            { id: 't_life',  icon: '\uD83C\uDFE0', name: '\u751f\u6d3b\u5c0f\u4e3b\u4eba', from: ['pack10', 'chore', 'sleep5'],      need: 10 },
             { id: 't_sport', icon: '\uD83C\uDFC3', name: '\u8fd0\u52a8\u5c0f\u8fbe\u4eba', from: ['sport5'],                         need: 2 },
-            { id: 't_early', icon: '\uD83C\uDF1E', name: '\u65e9\u8d77\u5c0f\u592a\u9633', from: ['morning7', 'fast5'],              need: 8 },
             { id: 't_full',  icon: '\uD83C\uDF96', name: '\u5168\u52e4\u961f\u957f',       from: ['all7', 'coursefull', 'course12'], need: 6 },
             // ⚠️ t_star 口径特殊：不是加 from 里的枚数，而是"点亮了几枚不同勋章"
             //    （total: true 是 titleHave 走这条分支的开关，**别删**）
-            { id: 't_star',  icon: '\uD83C\uDF1F', name: '\u575a\u6301\u4e4b\u661f',       from: [],                          total: true, need: 16 }
+            { id: 't_star',  icon: '\uD83C\uDF1F', name: '\u575A\u6301\u4E4B\u661F',       from: [],                          total: true, need: 10 }
         ];
         function titleHave(t) {
             if (!t) return 0;
@@ -8626,8 +8723,16 @@
             let nearest = null, nearestLeft = 9999;   // 离解锁最近的一枚
             // v15：枚数走共享缓存 —— 段位/称号/妈妈奖励三处都要用，各算一遍会卡（见 medalCopiesMap）
             const _copiesNow = medalCopiesMap();
+            // v25：休眠态一次算好（7 天没做该项 → 灰，见 medalDormantMap）
+            const _dm = medalDormantMap();
+            let litN = 0;      // 「点亮」计数只算**没休眠**的
+            let dormantN = 0;  // 休眠中的（全得过时 nextTip 要改口，不能再说"全部得到了"）
             MEDALS.forEach(function (m) {
                 const got = state.medals.indexOf(m.id) >= 0;
+                const dm = _dm[m.id] || { dormant: false, idle: 0 };
+                const dormant = got && dm.dormant;
+                if (got && !dormant) litN++;
+                if (dormant) dormantN++;
                 const p = medalProgress(m);
                 const left = p.left;
                 const copies = Number(_copiesNow[m.id]) || 0;
@@ -8640,7 +8745,11 @@
                 //   差 1 天的那几枚要大声喊出来（那是整面墙最强的拉力）。
                 const wkRec = wr.hit[m.id] || { wh: 0, rep: Number(m.rep) || 0, isNew: false, again: false };
                 let prog;
-                if (m.rep && got) {
+                if (dormant) {
+                    // ☠️ 休眠必须排在**最前面**：否则会被"已得到"或"本周再做 N 天"盖掉，
+                    //    她看到的还是一枚亮着的勋章，机制等于没做。
+                    prog = '\uD83D\uDE34 ' + dm.idle + ' \u5929\u6CA1\u505A\u4E86';
+                } else if (m.rep && got) {
                     const wh = wkRec.wh;
                     prog = (wh >= m.rep)
                         ? (wkRec.isNew ? '本周新得 \u2713' : '本周又得 \u2713')
@@ -8661,7 +8770,7 @@
                 //   ① fresh = 3 天内新得 → 「✨新的」角标（跨会话存活，不再依赖内存变量）
                 //   ② 未得的格子右上角挂把锁，和已得的形状拉开差距
                 //   ③ 未得的格子加一条细进度条：7 岁不懂百分比，但看得懂条的长短
-                const fresh = got && isMedalFresh(m.id);
+                const fresh = got && !dormant && isMedalFresh(m.id);
                 const justNow = justGotMedals.indexOf(m.id) >= 0;
                 let bar = '';
                 if (!got) {
@@ -8674,7 +8783,7 @@
                 //   7 岁算得出"3 个点里亮了 2 个，还差 1 个"，比读「本周再做 1 天」快得多。
                 //   ⚠️ 位置正好接原来 bar 的位置（已得本来没有 bar），**不增加格子高度**。
                 let dots = '';
-                if (got && wkRec.rep > 0) {
+                if (got && !dormant && wkRec.rep > 0) {
                     const onN = Math.max(0, Math.min(wkRec.rep, wkRec.wh));
                     let ds = '';
                     for (let k = 0; k < wkRec.rep; k++) {
@@ -8683,19 +8792,21 @@
                     dots = '<div class="medal-dots">' + ds + '</div>';
                 }
                 // 差 1 天：整格加一圈金边（同样要求 wh > 0，理由见 medalWeekReview 里那条注释）
-                const nearNow = got && wkRec.rep > 0 && wkRec.wh > 0 && wkRec.wh === wkRec.rep - 1;
+                const nearNow = got && !dormant && wkRec.rep > 0 && wkRec.wh > 0 && wkRec.wh === wkRec.rep - 1;
                 // ⚠️ 角标位置分工（别叠在一起）：
                 //   右上 top:-3px right:1px = ×N 累计角标（已有规则，不重叠）
                 //   右上 = 🔒（只有"没得"时才出现，此时一定没有 ×N，天然互斥）
                 //   左上 = ✨新的（只有"刚得"时出现）
+                // v25：休眠格加 .dormant（灰化），且不显示 ×N —— 灰格上挂个 ×7 自相矛盾
                 cells += '<div class="medal-cell' + (got ? ' got' : '') +
+                        (dormant ? ' dormant' : '') +
                         (fresh ? ' fresh' : '') +
-                        (wkRec.again ? ' week-hit' : '') +
+                        (wkRec.again && !dormant ? ' week-hit' : '') +
                         (nearNow ? ' near' : '') +
                         (justNow ? ' justgot' : '') +
                         (tier ? ' tier-' + tier.cls : '') +
                         '" data-medal-id="' + m.id + '" title="' + m.desc + '">' +
-                    (copies >= 2 ? '<span class="medal-rep">\u00d7' + copies + '</span>' : '') +
+                    (!dormant && copies >= 2 ? '<span class="medal-rep">\u00d7' + copies + '</span>' : '') +
                     (fresh ? '<span class="medal-fresh-tag">\u2728 \u65b0\u7684</span>' : '') +
                     (got ? '' : '<span class="medal-lock">\uD83D\uDD12</span>') +
                     '<div class="medal-emoji">' + m.icon + '</div>' +
@@ -8710,6 +8821,9 @@
                 const verb = (nearest.mode === 'total') ? '\u518d\u505a' : '\u518d\u575a\u6301';
                 nextTip = '<div class="medal-next">\uD83C\uDFAF ' + verb + ' <b>' + nearestLeft + ' \u5929</b>\uff0c\u5c31\u80fd\u5f97\u5230 ' +
                           nearest.icon + ' <b>' + nearest.name + '</b>\uff08' + nearest.desc + '\uff09</div>';
+            } else if (dormantN > 0) {
+                // ☠️ v25：全得过但有几枚休眠 → **不能说"全部得到了"**（她看到的明明是灰的）
+                nextTip = '<div class="medal-next">\uD83D\uDE34 \u6709 <b>' + dormantN + '</b> \u679a\u52cb\u7ae0\u7761\u7740\u4e86\uff0c\u505a\u4e00\u6b21\u5c31\u80fd\u53eb\u9192\u5b83\u4eec</div>';
             } else {
                 nextTip = '<div class="medal-next">\uD83C\uDFC6 \u5168\u90e8\u52cb\u7ae0\u90fd\u5f97\u5230\u4e86\uff01\u4f60\u771f\u7684\u5f88\u80fd\u575a\u6301</div>';
             }
@@ -8741,12 +8855,16 @@
             area.innerHTML = '<div class="medal-card">' +
                 // v13：徽章以外再加一句人话 —— 7 岁读得懂"点亮了 11 个、还有 5 个在等你"，
                 //   读不懂"11/16"这种斜杠计数（她看到的是分数，不是"我有了几个"）。
+                // ☠️ v25：计数与文案改用 **litN**（非休眠的），不是 state.medals.length ——
+                //   休眠的勋章在墙上是灰的，若还算进"点亮"，数字和眼睛看到的就对不上。
+                //   state.medals 本身一个都不删（见 MEDAL_DORMANT 注释②）。
                 '<div class="medal-head"><span>\uD83C\uDFC5 \u6211\u7684\u52cb\u7ae0</span>' +
-                '<span class="medal-count">' + state.medals.length + '/' + MEDALS.length + '</span></div>' +
-                '<div class="medal-plain">\u5df2\u70b9\u4eae <b>' + state.medals.length + '</b> \u4e2a\uff0c' +
-                    (MEDALS.length > state.medals.length
-                        ? '\u8fd8\u6709 <b>' + (MEDALS.length - state.medals.length) + '</b> \u4e2a\u5728\u7b49\u4f60'
-                        : '\u5168\u90e8\u70b9\u4eae\u5566\uff01') + '</div>' +
+                '<span class="medal-count">' + litN + '/' + MEDALS.length + '</span></div>' +
+                '<div class="medal-plain">\u5df2\u70b9\u4eae <b>' + litN + '</b> \u4e2a\uff0c' +
+                    (MEDALS.length > litN
+                        ? '\u8fd8\u6709 <b>' + (MEDALS.length - litN) + '</b> \u4e2a\u5728\u7b49\u4f60'
+                        : '\u5168\u90e8\u70b9\u4eae\u5566\uff01') +
+                    (dormantN > 0 ? '\uff08\u5176\u4e2d ' + dormantN + ' \u679a\u7761\u7740\u4e86\uff09' : '') + '</div>' +
                 weekBar +
                 '<div class="medal-rule">\u6bcf\u679a\u52cb\u7ae0\u4e0b\u9762\u90fd\u5199\u7740\u8fd8\u5dee\u51e0\u5929 \u2014\u2014 \u505a\u5230\u4e86\u5c31\u80fd\u62ff\u5230 \uD83C\uDF81</div>' +
                 '<div class="medal-grid">' + cells + '</div>' +
@@ -11281,7 +11399,7 @@
         //    2026-10-28 bump：data/medals.json 14 → 15 条（v12 加「课程收藏家」course12；
         //    同时改 coursefull 的判定口径 —— 口径是函数在 HTML 里，但 medal 条目在外置，
         //    两边必须一起动，否则远端会把这个 id 过滤掉）。⚠️ 最终列表 = 外置 JSON 的 id 集合。
-        const STATIC_DATA_VER = '20261130.5';
+        const STATIC_DATA_VER = '20261130.6';
         const STATIC_FILES = {
             tasks:     'data/tasks.json',
             shop:      'data/shop.json',
