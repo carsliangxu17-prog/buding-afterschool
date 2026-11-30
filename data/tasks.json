@@ -11,17 +11,6 @@
     "module": "basics"
   },
   {
-    "id": "m_enread",
-    "name": "早上读两句英语",
-    "icon": "🔤",
-    "category": "morning",
-    "subject": "english",
-    "stars": 2,
-    "nutri": "wisdom",
-    "weekendOnly": false,
-    "module": "basics"
-  },
-  {
     "id": "e_read",
     "name": "语文阅读 15 分钟",
     "icon": "📚",
