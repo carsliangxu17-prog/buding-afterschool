@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0" data-page-node-id="YXlbOTFHU2Nr6SGRQHt7cy">
     <script>
         (function () {
-        var APP_VERSION = '20261130.2';
+        var APP_VERSION = '20261130.3';
             window.APP_VERSION_STR = APP_VERSION;   // 主脚本里做线上版本自检要用
             try {
                 var params = new URLSearchParams(location.search);
@@ -2881,7 +2881,6 @@
            删本块即回滚。 */
         @media (min-width: 768px) {
             .header,
-            #mottoBar,
             #petArea,
             #momGoalArea,
             .stats-row,
@@ -3213,6 +3212,48 @@
         /* 模块标题也压一档（原 8+7=15px 上下留白） */
         .module-flow .subject-card > .subject-header { padding: 6px 6px 5px; }
         /* ===== v21 布局重整 END ===== */
+
+        /* ===== 宠物卡压成一条（2026-11-30 v22）START =====
+           天姝：「第一屏目前显示的是什么？」→ 量出宠物卡占首屏 392/843 = 46%，
+                 任务区被推到 1423px（首屏一张任务卡都没有）→ 选 A：压成一条。
+           只留：头像 + 名字（含称号/星级）+ 长大进度 + 四个按钮。
+           营养格 / 心情 / 心愿 / 吃过 / 底部提示 → 全部收进「换一换装扮」面板（JS 侧已改）。
+
+           ☠️ **四键一排必须保住**（v18 她亲口定的「这四个按钮可以放在一排平铺」）。
+              所以「压扁」靠的是「主行变矮 + 次要信息入面板」，
+              绝对不能把按钮折成 2×2 —— 那是把她 10 月的要求改回去。
+           ☠️ 单看这几个数字会以为是微调，实测 392 → 148 才是目的；改完必须用
+              `_probe_firstscreen.py` 量，别靠眼睛（错误 5）。
+           删本块即回滚视觉（JS 结构改动另退）。 */
+        @media (min-width: 768px) {
+            .pet-card { padding: 12px 16px 12px; }
+            /* 主行不许换行：一换行「头像在上、信息在下」= 又变成两块，白压 */
+            .pet-main { flex-wrap: nowrap; justify-content: flex-start; gap: 12px; }
+            /* ☠️ min-width:186（原值）会让窄一点的宽屏把信息挤下去 —— 压扁场景下必须放开 */
+            .pet-side { min-width: 0; }
+            .pet-name { margin-top: 0; }
+            .pet-exp-wrap { margin-top: 7px; height: 10px; }
+            .pet-exp-text { margin-top: 3px; }
+            .pet-actions { margin-top: 8px; }
+        }
+        /* 称号是全页共用规则（不在 @media 里），这里只压它的上边距 */
+        .pet-title { margin-top: 4px; }
+        /* ☠️ 没说过话时气泡是个空 div：0 内容 + 上下 padding 9×2 + 边框 2×2 ≈ 22px 白占高度。
+              `:empty` 一旦有内容就不再匹配 → 点击说话时自动恢复，不用改 JS。 */
+        .pet-bubble:empty { display: none; }
+
+        /* ---- 面板里的「近况」区（原来露在卡片上的那些） ---- */
+        .pet-more { text-align: left; padding-bottom: 6px; border-bottom: 1px dashed #DFF0E8; }
+        .pet-more-title { font-size: 12px; font-weight: 800; color: #2E9E6B; margin: 0 0 5px; }
+        .pet-more > .pet-mood { margin-top: 2px; text-align: left; }
+        .pet-more .nutri-row { margin-top: 6px; justify-content: flex-start; }
+        .pet-more .nutri-verdict { text-align: left; }
+        .pet-more > .pet-wish, .pet-more > .pet-fed { margin-top: 6px; text-align: left; }
+        .pet-more > .pet-hint { margin-top: 6px; text-align: left; }
+        /* 近况区下面才是装扮格：给第一行留出间距离 */
+        .pet-collect > .pet-more + .pet-color-row { margin-top: 8px; }
+        /* ===== 宠物卡压成一条 END ===== */
+
 </style>
     <!-- 云端同步改用 LeanCloud（纯 REST，无需 SDK；配置见下方 LC 对象） -->
 </head>
@@ -3227,8 +3268,11 @@
             <div id="cloudStatus" style="font-size:12px;margin-top:8px;font-weight:600;" data-page-node-id="lAO1HOEWGbpmjjCP8Y9tr6"></div>
         </div>
 
-        <!-- 寄语 + 时间存钱罐：放在头部正下方，每天打开第一眼就看到 -->
-        <div id="mottoBar" class="motto-bar"></div>
+        <!-- v22（2026-11-30）早安心语整块下线。天姝：「这句话去掉吧，布丁从来都不读。」
+             删的是**渲染载体** #mottoBar；上面的 @media 通栏白名单里也同步删了它。
+             ⚠️ 白名单里留着不报错（选择器无匹配），但会让人以为这块还在，下次改宽度白找一遍。
+             renderMotto() 保留成空壳 —— renderAll() 的 try/catch 隔离按名字调用它，
+             删名字要连带改隔离测试，而这块现在的正确行为就是「什么都不渲染」。 -->
 
         <!-- 宠物养成区 -->
         <div id="petArea"></div>
@@ -5333,7 +5377,30 @@
             const legRow = legColorRowHTML();
             // v18：折叠键从收藏块里**拆出来**，挪到下面 .pet-actions 的第一格（四键一排）。
             // 面板留在原处（ACTIONS 之后），展开时正好从按钮排底下长出来。
-            const collectHas = !!(decorList.length || sceneList.length || medalAll.length || fedList.length || legRow);
+            // 今天喂过什么 —— 食物吃完就没了，这行字是它唯一留得下来的东西
+            const fedHTML = (function () {
+                const items = foodTodayItems();
+                const words = Object.keys(items).filter(function (k) { return items[k] > 0; })
+                    .map(function (id) {
+                        const it = (state.shop || []).find(function (x) { return x.id === id; });
+                        return it ? it.icon + '×' + items[id] : '';
+                    }).filter(Boolean);
+                if (!words.length) return '';
+                return '<div class="pet-fed">🍽 今天吃过 ' + words.join(' ') + ' <b>✓</b></div>';
+            })();
+            const wish = petWishToday();
+            const wishHTML = wish
+                ? '<div class="pet-wish' + (state.petWishDone ? ' done' : '') + '">' +
+                    (state.petWishDone
+                        ? '💖 今天的心愿实现啦'
+                        : '💭 ' + (state.pet.name || 'TA') + '今天想吃：' + NUTRI_ICON[wish] + ' ' + NUTRI_NAME[wish]) +
+                  '</div>'
+                : '';
+            // v22（2026-11-30）：面板里现在**一定**有内容（近况区：心情 / 营养 / 心愿 / 吃过），
+            // 所以展开键恒渲染。原来那句判据留在注释里备查，但不能再拿它当开关 ——
+            // 否则「她什么都没买」时，营养格就彻底没有入口了。
+            //   原：!!(decorList.length || sceneList.length || medalAll.length || fedList.length || legRow)
+            const collectHas = true;
             const collectToggleHTML = collectHas
                 ? '<button class="pet-collect-toggle' + (_petCollectOpen ? ' open' : '') + '"' +
                     ' id="petCollectToggle" onclick="togglePetCollect()"' +
@@ -5345,7 +5412,19 @@
                   '</button>'
                 : '';
             const collectHTML = collectHas
-                ? '<div class="pet-collect' + (_petCollectOpen ? ' open' : '') + '" id="petCollectPanel">' + legRow +
+                ? '<div class="pet-collect' + (_petCollectOpen ? ' open' : '') + '" id="petCollectPanel">' +
+                    // v22：原来露在卡片上的这几行（心情 / 营养 / 心愿 / 吃过 / 提示）全收进面板。
+                    // ☠️ 面板收起时它们**仍在 DOM 里**（只靠 CSS 显隐）：smoke 的 `.nutri-pill === 4`
+                    //    和 food_effect 的 `.pet-fed` 都是按 querySelector 判存在的 —— 改成条件渲染会假红。
+                    '<div class="pet-more">' +
+                        '<div class="pet-more-title">\uD83D\uDC3E ' + (state.pet.name || kind.name) + ' 今天</div>' +
+                        (mood ? '<div class="pet-mood">' + mood + '</div>' : '') +
+                        nutriRowHTML() +
+                        wishHTML +
+                        fedHTML +
+                        '<div class="pet-hint">\uD83D\uDC46 点它会说话 · 打卡时它也会回应你 · 金币买食物能让它长得更快</div>' +
+                    '</div>' +
+                    legRow +
                     (decorList.length ? '<div class="pet-collect-row"><span class="pet-collect-label">🎀 装扮</span><span class="pet-collect-items">' +
                         decorList.map(function (d) {
                             return '<button class="pet-slot' + (decor && d.id === decor.id ? ' on' : '') +
@@ -5369,25 +5448,6 @@
                     ((decorList.length + sceneList.length + medalAll.length) > 1 ? '<div class="pet-collect-hint">点一下就能换上 ✨</div>' : '') +
                   '</div>'
                 : '';
-            // 今天喂过什么 —— 食物吃完就没了，这行字是它唯一留得下来的东西
-            const fedHTML = (function () {
-                const items = foodTodayItems();
-                const words = Object.keys(items).filter(function (k) { return items[k] > 0; })
-                    .map(function (id) {
-                        const it = (state.shop || []).find(function (x) { return x.id === id; });
-                        return it ? it.icon + '×' + items[id] : '';
-                    }).filter(Boolean);
-                if (!words.length) return '';
-                return '<div class="pet-fed">🍽 今天吃过 ' + words.join(' ') + ' <b>✓</b></div>';
-            })();
-            const wish = petWishToday();
-            const wishHTML = wish
-                ? '<div class="pet-wish' + (state.petWishDone ? ' done' : '') + '">' +
-                    (state.petWishDone
-                        ? '💖 今天的心愿实现啦'
-                        : '💭 ' + (state.pet.name || 'TA') + '今天想吃：' + NUTRI_ICON[wish] + ' ' + NUTRI_NAME[wish]) +
-                  '</div>'
-                : '';
             area.innerHTML =
                 '<div class="pet-card"' + (bg ? ' style="background:' + bg + ';"' : '') + '>' +
                     '<button class="pet-change-btn" onclick="confirmChangePet()" title="换一个伙伴">🔄</button>' +
@@ -5409,16 +5469,13 @@
                                 '<span class="pet-stage">' + PET_STAGE_NAME[stage] + '</span>' + starLine +
                             '</div>' +
                             titleHTML +
-                            '<div class="pet-mood">' + mood + '</div>' +
-                            nutriRowHTML() +
+                            // v22：心情与营养格已挪进「换一换装扮」面板 → 卡片上只留名字 + 长大进度
                             '<div class="pet-exp-wrap"><div class="pet-exp-fill" style="width:' + expPct + '%;"></div></div>' +
-                            '<div class="pet-exp-text">' + expLabel + '</div>' +
-                            '<div class="pet-exp-text">' + expText + '</div>' +
+                            '<div class="pet-exp-text">' + expLabel + ' · ' + expText + '</div>' +
                         '</div>' +
                     '</div>' +
                     '<div class="pet-bubble" id="petBubble"></div>' +
-                    wishHTML +
-                    fedHTML +
+                    // v22：wishHTML / fedHTML 已挪进面板（原位置就在这两行）
                     '<div class="pet-actions' + (collectToggleHTML ? '' : ' no-collect') + '">' +
                         collectToggleHTML +
                         '<button class="pet-profile-btn" onclick="showPetProfile()">📖 成长档案</button>' +
@@ -5426,7 +5483,6 @@
                         '<span class="pet-today-chip">' + (calcTodayPending().length === 0 ? '今天全做完啦 🎉' : '🐾 我陪着你做') + '</span>' +
                     '</div>' +
                     collectHTML +
-                    '<div class="pet-hint">👆 点它会说话 · 打卡时它也会回应你 · 金币买食物能让它长得更快</div>' +
                 '</div>';
         }
         function showPetPicker(cancelable) {
@@ -8284,9 +8340,16 @@
             showModal('\uD83D\uDCCA \u672c\u5468\u5b66\u4e60\u5468\u62a5', inner);
         }
 
-        // ========== 寄语条：把"做自己时间的主人"这件事，变成她每天看得到的一句话 ==========
-        // 为什么要轮换：同一句话天天看会变成墙纸；按日期轮换→每天换一句，
-        // 但同一天内稳定（刷新不乱跳）。点一下可以自己翻，增加一点互动。
+        // ========== 寄语条（**已下线**，v22 2026-11-30）==========
+        // 天姝原话：「这句话去掉吧，布丁从来都不读。」→ 整块 #mottoBar 删除，
+        // 连带 mottoIndex / nextMotto（轮换与"点一下换一句"的点击逻辑）一起删干净。
+        // 留着的两样东西 + 为什么：
+        //   · MOTTOS：走 data/mottos.json 外置下发（applyStaticOverrides 里一行覆盖）。
+        //     删它就要删数据文件 + bump STATIC_DATA_VER + 刷指纹，为 7 句没人看的话
+        //     动一次数据结构不值得 → 数据留着，代码里**没有消费者**。
+        //   · renderMotto()：renderAll() 按名字逐个 try/catch 调用它，
+        //     `_verify_render_isolation_0926.js` 也按名字覆盖它验证隔离结构。
+        //     它的正确行为就是「不渲染任何 DOM」，smoke 有反向守卫钉住这一点。
         let MOTTOS = [
             { icon: '\u23F0', text: '\u65f6\u95f4\u662f\u4f60\u81ea\u5df1\u7684\uff0c\u4f60\u8bf4\u4e86\u7b97' },
             { icon: '\uD83C\uDF88', text: '\u5148\u505a\u5b8c\u8be5\u505a\u7684\uff0c\u5269\u4e0b\u7684\u65f6\u95f4\u90fd\u5f52\u4f60' },
@@ -8296,43 +8359,7 @@
             { icon: '\uD83E\uDDED', text: '\u4f60\u60f3\u5148\u505a\u54ea\u4e00\u4ef6\uff1f\u4f60\u6765\u51b3\u5b9a' },
             { icon: '\uD83D\uDC3E', text: '\u65f6\u95f4\u662f\u597d\u670b\u53cb\uff0c\u522b\u8ba9\u5b83\u5077\u5077\u6e9c\u8d70' }
         ];
-        function mottoIndex() {
-            const today = state.todayDate || getTodayStr();
-            const p = state.mottoPick;
-            if (p && p.date === today) {
-                const len = MOTTOS.length;
-                return ((p.i % len) + len) % len;
-            }
-            // 按日期取模（稳定可预期，不用随机数避免刷新乱跳）
-            const ds = String(today);
-            let h = 0;
-            for (let i = 0; i < ds.length; i++) h = (h * 31 + ds.charCodeAt(i)) >>> 0;
-            return h % MOTTOS.length;
-        }
-        function nextMotto() {
-            state.mottoPick = { date: state.todayDate || getTodayStr(), i: mottoIndex() + 1 };
-            saveState();
-            renderMotto();
-            playSound('tap');
-        }
-        function renderMotto() {
-            const el = document.getElementById('mottoBar');
-            if (!el) return;
-            const m = MOTTOS[mottoIndex()];
-            const w = calcWeekSaved();
-            let jar;
-            if (w.mins > 0) {
-                jar = '\uD83E\uDED9 \u8fd9\u5468\u4f60\u5df2\u7ecf\u6512\u4e0b <b>' + fmtDuration(w.mins) +
-                      '</b> \u81ea\u5df1\u7684\u65f6\u95f4' +
-                      (w.days > 1 ? '\uff08' + w.days + ' \u5929\uff09' : '') + '\uff0c\u6512\u7740\u90fd\u662f\u4f60\u7684';
-            } else {
-                jar = '\uD83E\uDED9 \u65e9\u65e9\u505a\u5b8c\u8be5\u505a\u7684\uff0c\u7701\u4e0b\u7684\u65f6\u95f4\u5c31\u5b58\u8fdb\u4f60\u7684\u7f50\u5b50';
-            }
-            el.innerHTML =
-                '<div class="motto-main" onclick="nextMotto()"><span class="q">' + m.icon + '</span>' + m.text + '</div>' +
-                '<div class="motto-sub">' + jar + '</div>' +
-                '<div class="motto-tap">\u70b9\u4e00\u4e0b\uff0c\u6362\u4e00\u53e5 \u21BB</div>';
-        }
+        function renderMotto() { /* 已下线（v22）：不再渲染任何 DOM */ }
 
         // ========== 她自己的时间：效率直接兑换"自由"，而不是兑换虚拟星星 ==========
         // 目标线：20:30 前做完"当天该做的事"（不含睡前任务）；早完成的部分就是她自己的自由时间。
@@ -8376,32 +8403,8 @@
             const h = Math.floor(m / 60), r = m % 60;
             return r ? (h + ' 小时 ' + r + ' 分') : (h + ' 小时');
         }
-        // 本周"攒下的自己的时间"（只统计真的省下 >0 的天）
-        function calcWeekSaved(baseDate) {
-            const now = new Date(baseDate || state.todayDate);
-            const dow = now.getDay();
-            const monday = new Date(now);
-            monday.setDate(now.getDate() + (dow === 0 ? -6 : 1 - dow));
-            const dates = [];
-            for (let i = 0; i < 7; i++) {
-                const d = new Date(monday);
-                d.setDate(monday.getDate() + i);
-                dates.push(fmtDate(d));
-            }
-            let mins = 0, days = 0;
-            let todayLogged = false;
-            (state.history || []).forEach(function (h) {
-                if (dates.indexOf(h.date) < 0) return;
-                if (h.date === state.todayDate) todayLogged = true;
-                if (typeof h.freeMin === 'number' && h.freeMin > 0) { mins += h.freeMin; days++; }
-            });
-            // 今天还没进 history → 用实时值补上，存钱罐才能"当场就涨"
-            if (!todayLogged && dates.indexOf(state.todayDate) >= 0) {
-                const t = calcDayTimes();
-                if (typeof t.freeMin === 'number' && t.freeMin > 0) { mins += t.freeMin; days++; }
-            }
-            return { mins: mins, days: days, dates: dates };
-        }
+        // 本周"攒下的自己的时间"（只统计真的省下 >0 的天）—— 已并入周报统计，
+        // 原来那个独立的 calcWeekSaved 只剩 smoke 在用，2026-11-30 v22 一并删掉。
 
         // "当天该做的事"（不含睡前）= 放学后 / 晚间 / 周末类任务
         function freeTimeTasks() {
