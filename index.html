@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0" data-page-node-id="YXlbOTFHU2Nr6SGRQHt7cy">
     <script>
         (function () {
-        var APP_VERSION = '20261130.6';
+        var APP_VERSION = '20261130.7';
             window.APP_VERSION_STR = APP_VERSION;   // 主脚本里做线上版本自检要用
             try {
                 var params = new URLSearchParams(location.search);
@@ -8864,7 +8864,9 @@
                     (MEDALS.length > litN
                         ? '\u8fd8\u6709 <b>' + (MEDALS.length - litN) + '</b> \u4e2a\u5728\u7b49\u4f60'
                         : '\u5168\u90e8\u70b9\u4eae\u5566\uff01') +
-                    (dormantN > 0 ? '\uff08\u5176\u4e2d ' + dormantN + ' \u679a\u7761\u7740\u4e86\uff09' : '') + '</div>' +
+                    // ☠️ v25.1：只说「睡着了」不够 —— 天姝选"变灰休眠"而不是"直接消失"，
+                    //    要的就是她看得见**怎么拿回来**。补上「做一次就亮」（7 岁懂"一次"）。
+                    (dormantN > 0 ? '\uff08\u5176\u4e2d ' + dormantN + ' \u679a\u7761\u7740\u4e86\uff0c\u505a\u4e00\u6b21\u5c31\u4eae\uff09' : '') + '</div>' +
                 weekBar +
                 '<div class="medal-rule">\u6bcf\u679a\u52cb\u7ae0\u4e0b\u9762\u90fd\u5199\u7740\u8fd8\u5dee\u51e0\u5929 \u2014\u2014 \u505a\u5230\u4e86\u5c31\u80fd\u62ff\u5230 \uD83C\uDF81</div>' +
                 '<div class="medal-grid">' + cells + '</div>' +
