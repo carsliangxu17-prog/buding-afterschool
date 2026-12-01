@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0" data-page-node-id="YXlbOTFHU2Nr6SGRQHt7cy">
     <script>
         (function () {
-        var APP_VERSION = '20261201.2';
+        var APP_VERSION = '20261201.3';
             window.APP_VERSION_STR = APP_VERSION;   // 主脚本里做线上版本自检要用
             try {
                 var params = new URLSearchParams(location.search);
@@ -3529,6 +3529,14 @@
         .medal-cell.dormant .medal-dots,
         .medal-cell.dormant .medal-fresh-tag { display: none !important; }
         /* ===== 勋章休眠 END ===== */
+
+        /* ===== v28 听写词静默 START（2026-12-01）=====
+           天姝：词语听写暂时不需要，姥姥每天听写布丁在校学习的生字。
+           只藏「词语库」入口、停弹窗；词库 / 错词本 / 听写进度全部保留。
+           删掉本块（并把 DICTATION_SILENT 改回 false）即完整恢复。
+        */
+        .actions-row .btn-bank { display: none !important; }
+        /* ===== v28 听写词静默 END ===== */
 
 </style>
     <!-- 云端同步改用 LeanCloud（纯 REST，无需 SDK；配置见下方 LC 对象） -->
@@ -9350,7 +9358,11 @@
         }
         function shuffle(a) { for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
 
+        // v28（2026-12-01）：听写词暂静默。
+        // ☠️ 只关入口与弹窗，不删词库/错词本/进度；改回 false 即恢复。
+        const DICTATION_SILENT = true;
         function openDictation(onlyWrong) {
+            if (DICTATION_SILENT) return;
             getOrderedLessons();
             let q = [];
             const learned = getLearnedWords();
@@ -9478,6 +9490,7 @@
 
         // ---- 词语库管理 ----
         function showBankModal() {
+            if (DICTATION_SILENT) return;
             getOrderedLessons();
             document.getElementById('bankModal').classList.add('active');
             renderBank();
