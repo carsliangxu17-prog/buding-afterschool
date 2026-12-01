@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0" data-page-node-id="YXlbOTFHU2Nr6SGRQHt7cy">
     <script>
         (function () {
-        var APP_VERSION = '20261201.1';
+        var APP_VERSION = '20261201.2';
             window.APP_VERSION_STR = APP_VERSION;   // 主脚本里做线上版本自检要用
             try {
                 var params = new URLSearchParams(location.search);
@@ -4087,7 +4087,7 @@
             //    删任务的四件事：① data/tasks.json 已删 ② 这里删 ③ TASK_RETIRED 加 id
             //    ④ TASK_PATCH_VER 11→12。少一件它就会借老 patch 复活。
             { id:'e_words', name:'\u8BA4\u4E00\u8BA4\u4ECA\u5929\u7684\u751F\u5B57', icon:'\u270F\uFE0F', category:'after', subject:'chinese', module:'basics', stars:1, nutri:'wisdom', days:[1,2,3,4], startMin:1140, weekendOnly:false },
-            { id:'e_cn_dict', name:'\u5BB6\u957F\u542C\u5199\u5B57\u8BCD', icon:'\u270D\uFE0F', category:'after', subject:'chinese', module:'basics', stars:3, nutri:'wisdom', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
+            { id:'e_cn_dict', name:'\u5BB6\u957F\u542C\u5199\u5B57\u8BCD', icon:'\u270D\uFE0F', category:'after', subject:'chinese', module:'basics', stars:3, nutri:'wisdom', days:[1,2,3,4], startMin:1140, weekendOnly:false },
             { id:'w_cn_chart', name:'\u672C\u5468\u65B0\u751F\u5B57\u6302\u56FE\u590D\u4E60', icon:'\uD83D\uDDBC\uFE0F', category:'after', subject:'chinese', module:'review', stars:3, nutri:'wisdom', days:[0], weekendOnly:false },
             { id:'a_dog', name:'\u767E\u8BCD\u65A9\uFF08\u5355\u8BCD\u5C0F\u72D7\uFF09', icon:'\uD83D\uDC36', category:'after', subject:'english', module:'basics', stars:1, nutri:'wisdom', weekendOnly:false },
             { id:'a_calc', name:'\u6570\u5B66\u8BA1\u7B97\u9898 1 \u9875', icon:'\uD83E\uDDEE', category:'after', subject:'math', module:'basics', stars:2, nutri:'wisdom', days:[1,2,3,4], weekendOnly:false },
@@ -6236,7 +6236,7 @@
         }
 
         // 一次性任务参数校准（ensureValidState 里调用，只跑一遍）
-        const TASK_PATCH_VER = 13;   // v26（2026-12-01）：周末复习板块 + 听写字词工作日化
+        const TASK_PATCH_VER = 14;   // v27（2026-12-01）：听写字词再去掉周五（周一到周四）
         function applyTaskPatches() {
             if ((state.taskPatchVer || 0) >= TASK_PATCH_VER) return;
             if (!Array.isArray(state.tasks)) state.tasks = [];
@@ -6553,8 +6553,9 @@
             // ☠️ 为什么删完任务还不够：历史 patch 写的是**具体值**（days / name / module），
             //    它们只跑在"没升过级"的设备上 —— 已装设备 patchVer=9 不跑了，
             //    但**新设备 / 清了缓存 / 换了浏览器**的 patchVer=0 → 全量重跑 →
-            //    v20 刚定下的"每天听写"又被改回"周一到周四"，分母跟着少 3 项。
-            //    （2026-11-30 实测：周五应显示 14 项，只出来 11 项。）
+            //    v26 的"周一到周五听写"会被老 patch 改回"周一到周四"，分母跟着少 1 项。
+            //    v27（2026-12-01）天姝又去掉周五：口径改为周一到周四；这里仍以 DEFAULT_TASKS 为准，
+            //    已装设备靠 TASK_PATCH_VER 14 重跑一次即可收敛，不必再写一条只改 days 的 patch。
             // 校正原则：
             //   · 只对齐**定义字段**，不碰 todayChecks / history（打卡记录是既成事实）
             //   · 只遍历 state.tasks 现有条目 → 天姝**删掉的**任务不会被加回来
@@ -11407,7 +11408,7 @@
         //    2026-10-28 bump：data/medals.json 14 → 15 条（v12 加「课程收藏家」course12；
         //    同时改 coursefull 的判定口径 —— 口径是函数在 HTML 里，但 medal 条目在外置，
         //    两边必须一起动，否则远端会把这个 id 过滤掉）。⚠️ 最终列表 = 外置 JSON 的 id 集合。
-        const STATIC_DATA_VER = '20261201.1';
+        const STATIC_DATA_VER = '20261201.2';
         const STATIC_FILES = {
             tasks:     'data/tasks.json',
             shop:      'data/shop.json',
