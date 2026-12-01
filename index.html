@@ -8,7 +8,7 @@
     <meta http-equiv="Expires" content="0" data-page-node-id="YXlbOTFHU2Nr6SGRQHt7cy">
     <script>
         (function () {
-        var APP_VERSION = '20261130.7';
+        var APP_VERSION = '20261201.1';
             window.APP_VERSION_STR = APP_VERSION;   // 主脚本里做线上版本自检要用
             try {
                 var params = new URLSearchParams(location.search);
@@ -3045,6 +3045,10 @@
         .sc-stretch  { --sc: #3D9C82; --sc-soft: #EDF8F3; --sc-edge: #D3EDE3; }
         .sc-sport    { --sc: #E09420; --sc-soft: #FFF8E9; --sc-edge: #F8E6BD; }
         .sc-routine  { --sc: #8A98A3; --sc-soft: #F4F7F9; --sc-edge: #E3EBF0; }
+
+        /* ===== v26 周末复习板块配色 START ===== */
+        .sc-review { --sc: #B06A3B; --sc-soft: #FDF3EA; --sc-edge: #F0DAC4; }
+        /* ===== v26 周末复习板块配色 END ===== */
         /* 达标线内的模块给一档更实的边框，让"今天核心"和"加分项"一眼分得开 */
         .subject-card.in-core { border-color: var(--sc-edge); }
         /* 模块折叠：达标线外的模块（拔高/运动/生活）默认收起，点右侧胶囊展开。
@@ -4071,8 +4075,8 @@
         let DEFAULT_TASKS = [
             // ===== ① 校内作业（老师留的，必须交） =====
             { id:'e_cn_review', name:'\u8BED\u6587\u6821\u5185\u4F5C\u4E1A', icon:'\uD83D\uDCC4', category:'after', subject:'chinese', module:'homework', stars:2, nutri:'wisdom', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
-            { id:'w_cn_unit', name:'\u672C\u5468\u8BED\u6587\u6821\u5185\u5355\u5143\u590D\u4E60', icon:'\uD83D\uDCD6', category:'after', subject:'chinese', module:'homework', stars:3, nutri:'wisdom', days:[6], weekendOnly:false },
-            { id:'w_math_unit', name:'\u672C\u5468\u6570\u5B66\u6821\u5185\u5355\u5143\u590D\u4E60', icon:'\uD83D\uDCD0', category:'after', subject:'math', module:'homework', stars:3, nutri:'wisdom', days:[6], weekendOnly:false },
+            { id:'w_cn_unit', name:'\u672C\u5468\u8BED\u6587\u6821\u5185\u5355\u5143\u590D\u4E60', icon:'\uD83D\uDCD6', category:'after', subject:'chinese', module:'review', stars:3, nutri:'wisdom', days:[6], weekendOnly:false },
+            { id:'w_math_unit', name:'\u672C\u5468\u6570\u5B66\u6821\u5185\u5355\u5143\u590D\u4E60', icon:'\uD83D\uDCD0', category:'after', subject:'math', module:'review', stars:3, nutri:'wisdom', days:[6], weekendOnly:false },
             { id:'e_math_hw', name:'\u6570\u5B66\u6821\u5185\u4F5C\u4E1A', icon:'\uD83D\uDCD0', category:'after', subject:'math', module:'homework', stars:2, nutri:'wisdom', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
             { id:'e_other_hw', name:'\u5176\u4ED6\u6821\u5185\u4F5C\u4E1A', icon:'\uD83D\uDCCB', category:'after', subject:'mixed', module:'homework', stars:2, nutri:'peace', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
             // ===== ② 基本功练习（每天练的那几样） =====
@@ -4083,8 +4087,8 @@
             //    删任务的四件事：① data/tasks.json 已删 ② 这里删 ③ TASK_RETIRED 加 id
             //    ④ TASK_PATCH_VER 11→12。少一件它就会借老 patch 复活。
             { id:'e_words', name:'\u8BA4\u4E00\u8BA4\u4ECA\u5929\u7684\u751F\u5B57', icon:'\u270F\uFE0F', category:'after', subject:'chinese', module:'basics', stars:1, nutri:'wisdom', days:[1,2,3,4], startMin:1140, weekendOnly:false },
-            { id:'e_cn_dict', name:'\u5BB6\u957F\u542C\u5199\u5B57\u8BCD', icon:'\u270D\uFE0F', category:'after', subject:'chinese', module:'basics', stars:3, nutri:'wisdom', startMin:1140, weekendOnly:false },
-            { id:'w_cn_chart', name:'\u672C\u5468\u65B0\u751F\u5B57\u6302\u56FE\u590D\u4E60', icon:'\uD83D\uDDBC\uFE0F', category:'after', subject:'chinese', module:'basics', stars:3, nutri:'wisdom', days:[6], weekendOnly:false },
+            { id:'e_cn_dict', name:'\u5BB6\u957F\u542C\u5199\u5B57\u8BCD', icon:'\u270D\uFE0F', category:'after', subject:'chinese', module:'basics', stars:3, nutri:'wisdom', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
+            { id:'w_cn_chart', name:'\u672C\u5468\u65B0\u751F\u5B57\u6302\u56FE\u590D\u4E60', icon:'\uD83D\uDDBC\uFE0F', category:'after', subject:'chinese', module:'review', stars:3, nutri:'wisdom', days:[0], weekendOnly:false },
             { id:'a_dog', name:'\u767E\u8BCD\u65A9\uFF08\u5355\u8BCD\u5C0F\u72D7\uFF09', icon:'\uD83D\uDC36', category:'after', subject:'english', module:'basics', stars:1, nutri:'wisdom', weekendOnly:false },
             { id:'a_calc', name:'\u6570\u5B66\u8BA1\u7B97\u9898 1 \u9875', icon:'\uD83E\uDDEE', category:'after', subject:'math', module:'basics', stars:2, nutri:'wisdom', days:[1,2,3,4], weekendOnly:false },
             { id:'e_math_talk', name:'\u8BB2\u8BB2\u4ECA\u5929\u7684\u6570\u5B66\u9898', icon:'\uD83D\uDCAC', category:'after', subject:'math', module:'basics', stars:2, nutri:'wisdom', days:[1,2,3,4], startMin:1140, weekendOnly:false },
@@ -4093,13 +4097,13 @@
             { id:'w_weiyang6', name:'\u672A\u6CF1\u4E2D\u6587 2 \u4E2A', icon:'\uD83D\uDCDA', category:'after', subject:'chinese', module:'reading', stars:2, nutri:'wisdom', days:[6,0], weekendOnly:false },
             { id:'a_weiyang', name:'\u672A\u6CF1\u82F1\u6587 2 \u4E2A', icon:'\uD83D\uDCDA', category:'after', subject:'english', module:'reading', stars:2, nutri:'wisdom', weekendOnly:false },
             // ===== ④ 拔高时刻（有余力才做） =====
-            { id:'w_eng_hw', name:'\u82F1\u8BED\u57F9\u8BAD\u73ED\u4F5C\u4E1A', icon:'\uD83D\uDCD5', category:'after', subject:'english', module:'stretch', stars:3, nutri:'wisdom', days:[0], weekendOnly:false },
+            { id:'w_eng_hw', name:'\u82F1\u8BED\u57F9\u8BAD\u73ED\u4F5C\u4E1A', icon:'\uD83D\uDCD5', category:'after', subject:'english', module:'review', stars:3, nutri:'wisdom', days:[0], weekendOnly:false },
             { id:'e_53', name:'53 \u5929\u5929\u7EC3 \u00B7 \u6570\u5B66\u540C\u6B65', icon:'\uD83D\uDCD8', category:'after', subject:'math', module:'stretch', stars:2, nutri:'wisdom', days:[1,2,3,4], startMin:1140, weekendOnly:false },
-            { id:'w_math_hw', name:'\u6570\u5B66\u601D\u7EF4\u8BFE\u4F5C\u4E1A', icon:'\u270F\uFE0F', category:'after', subject:'math', module:'stretch', stars:3, nutri:'wisdom', days:[0], weekendOnly:false },
+            { id:'w_math_hw', name:'\u6570\u5B66\u601D\u7EF4\u8BFE\u4F5C\u4E1A', icon:'\u270F\uFE0F', category:'after', subject:'math', module:'review', stars:3, nutri:'wisdom', days:[0], weekendOnly:false },
             { id:'e_redo', name:'\u9519\u9898\u91CD\u505A', icon:'\uD83D\uDD01', category:'after', subject:'math', module:'stretch', stars:2, nutri:'wisdom', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
             { id:'e_vary', name:'\u53D8\u5F0F\u7EC3\u4E60', icon:'\u270D\uFE0F', category:'after', subject:'math', module:'stretch', stars:2, nutri:'wisdom', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
             // ===== ⑤ 运动时刻 =====
-            { id:'w_family', name:'\u8FD0\u52A8 30 \u5206\u949F', icon:'\uD83E\uDD38', category:'after', subject:'sport', module:'sport', stars:3, nutri:'energy', days:[6,0], weekendOnly:false },
+            { id:'w_family', name:'\u4EB2\u5B50\u8FD0\u52A8 30 \u5206\u949F', icon:'\uD83E\uDD38', category:'after', subject:'sport', module:'sport', stars:3, nutri:'energy', days:[6,0], weekendOnly:false },
             { id:'e_move', name:'10 \u5206\u949F\u8F7B\u91CF\u8FD0\u52A8', icon:'\uD83E\uDD38', category:'after', subject:'sport', module:'sport', stars:2, nutri:'energy', days:[1,2,3,4,5], startMin:1140, weekendOnly:false },
             // ===== ⑥ 生活作息（固定流程，不进模块统计）=====
             // ☠️ v24（2026-11-30）天姝：「生活作息去掉」→ 整块下线，4 项任务全删：
@@ -4166,6 +4170,7 @@
         //    但每个时段**内部**按 module 分组 —— 这样"今天核心做完没"一眼可见。
         const MODULE_CONFIG = {
             homework: { label:'\uD83D\uDCCB 校内作业' },
+            review:   { label:'\uD83D\uDCDD 周末复习' },
             basics:   { label:'\u270F\uFE0F 基本功巩固' },
             sport:    { label:'\uD83C\uDFC3 运动时间' },
             reading:  { label:'\uD83D\uDCD6 阅读训练' },
@@ -4173,16 +4178,17 @@
             // v24：routine（生活作息）已下线，这一项**必须一起删** —— 详见 MODULE_ORDER 的注释。
         };
         // 渲染顺序 = **天姝 2026-11-27 亲自排的**，别按"重要性"自己调：
-        //   ① 校内作业 ② 基本功巩固 ③ 运动时间 ④ 阅读训练 ⑤ 拔高板块
+        //   ① 校内作业 ② 周末复习（v26 新增，工作日自动不显示）
+        //   ③ 基本功巩固 ④ 运动时间 ⑤ 阅读训练 ⑥ 拔高板块
         //   运动排在阅读之前是有意的 —— 放学后先动一动再坐下读书，是这个年龄的实际节奏。
         // ☠️ v24（2026-11-30）删掉第 6 项 'routine'（生活作息）：天姝说整块去掉。
         //    排序表里没有的 module 不会渲染 —— 所以 MODULE_CONFIG.routine 也必须删，
         //    否则兜底逻辑还会把未知任务判成 routine → 静默不显示。
-        const MODULE_ORDER = ['homework', 'basics', 'sport', 'reading', 'stretch'];
-        // 达标线之内的模块：这三块做完 = 今天够了（天姝 2026-11-27 定：作业 + 基本功 + 阅读）
+        const MODULE_ORDER = ['homework', 'review', 'basics', 'sport', 'reading', 'stretch'];
+        // 达标线之内的模块（v26 起四块）：作业 + 周末复习 + 基本功 + 阅读。
         // ⚠️ 拔高/运动 **不进分母** —— 它们做不完不该让"今天没做到"。
         //    （v24：生活作息整块下线，这个说法里不再有它）
-        const CORE_MODULES = ['homework', 'basics', 'reading'];
+        const CORE_MODULES = ['homework', 'review', 'basics', 'reading'];
         // ☠️ v20 起**没有 MODULE_GROUPED_CATS 了**：时段（morning/after/night）已退出渲染，
         //    模块不再是"段内的二级分组"，而是一级且唯一的分组维度。
         //    category 字段还留在 data 里 —— 课程表、编辑弹窗、startMinOf 排序仍在用它，
@@ -6230,7 +6236,7 @@
         }
 
         // 一次性任务参数校准（ensureValidState 里调用，只跑一遍）
-        const TASK_PATCH_VER = 12;   // v25（2026-11-30）：删「早上读两句英语」m_enread
+        const TASK_PATCH_VER = 13;   // v26（2026-12-01）：周末复习板块 + 听写字词工作日化
         function applyTaskPatches() {
             if ((state.taskPatchVer || 0) >= TASK_PATCH_VER) return;
             if (!Array.isArray(state.tasks)) state.tasks = [];
@@ -11401,7 +11407,7 @@
         //    2026-10-28 bump：data/medals.json 14 → 15 条（v12 加「课程收藏家」course12；
         //    同时改 coursefull 的判定口径 —— 口径是函数在 HTML 里，但 medal 条目在外置，
         //    两边必须一起动，否则远端会把这个 id 过滤掉）。⚠️ 最终列表 = 外置 JSON 的 id 集合。
-        const STATIC_DATA_VER = '20261130.6';
+        const STATIC_DATA_VER = '20261201.1';
         const STATIC_FILES = {
             tasks:     'data/tasks.json',
             shop:      'data/shop.json',
