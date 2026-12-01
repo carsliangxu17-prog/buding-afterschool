@@ -66,6 +66,13 @@
     "subject": "chinese",
     "stars": 3,
     "nutri": "wisdom",
+    "days": [
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
     "startMin": 1140,
     "weekendOnly": false,
     "module": "basics"
@@ -97,7 +104,7 @@
       6
     ],
     "weekendOnly": false,
-    "module": "homework"
+    "module": "review"
   },
   {
     "id": "w_cn_chart",
@@ -108,10 +115,10 @@
     "stars": 3,
     "nutri": "wisdom",
     "days": [
-      6
+      0
     ],
     "weekendOnly": false,
-    "module": "basics"
+    "module": "review"
   },
   {
     "id": "a_dog",
@@ -147,7 +154,7 @@
       0
     ],
     "weekendOnly": false,
-    "module": "stretch"
+    "module": "review"
   },
   {
     "id": "a_calc",
@@ -214,7 +221,7 @@
       0
     ],
     "weekendOnly": false,
-    "module": "stretch"
+    "module": "review"
   },
   {
     "id": "w_math_unit",
@@ -228,11 +235,11 @@
       6
     ],
     "weekendOnly": false,
-    "module": "homework"
+    "module": "review"
   },
   {
     "id": "w_family",
-    "name": "运动 30 分钟",
+    "name": "亲子运动 30 分钟",
     "icon": "🤸",
     "category": "after",
     "subject": "sport",
